@@ -548,7 +548,7 @@
         },
         {
             "id": 40110,
-            "name": "cliff rim rock",
+            "name": "north cliff rim",
             "width": 2,
             "height": 2,
             "exactSize": 64,
@@ -571,7 +571,7 @@
         },
         {
             "id": 40111,
-            "name": "mossy rim rock",
+            "name": "east cliff rim",
             "width": 2,
             "height": 2,
             "exactSize": 64,
@@ -594,7 +594,7 @@
         },
         {
             "id": 40112,
-            "name": "cracked rim rock",
+            "name": "south cliff rim",
             "width": 2,
             "height": 2,
             "exactSize": 64,
@@ -617,7 +617,7 @@
         },
         {
             "id": 40113,
-            "name": "rim boulders",
+            "name": "west cliff rim",
             "width": 2,
             "height": 2,
             "exactSize": 64,
@@ -659,6 +659,144 @@
                 992,
                 993,
                 994
+            ]
+        },
+        {
+            "id": 40120,
+            "name": "northwest cliff corner",
+            "width": 2,
+            "height": 2,
+            "exactSize": 64,
+            "layers": 1,
+            "patternX": 1,
+            "patternY": 1,
+            "patternZ": 1,
+            "frames": 1,
+            "flags": {
+                "hd": true,
+                "notWalkable": true,
+                "blockProjectile": true
+            },
+            "sprites": [
+                995,
+                996,
+                997,
+                998
+            ]
+        },
+        {
+            "id": 40121,
+            "name": "northeast cliff corner",
+            "width": 2,
+            "height": 2,
+            "exactSize": 64,
+            "layers": 1,
+            "patternX": 1,
+            "patternY": 1,
+            "patternZ": 1,
+            "frames": 1,
+            "flags": {
+                "hd": true,
+                "notWalkable": true,
+                "blockProjectile": true
+            },
+            "sprites": [
+                999,
+                1000,
+                1001,
+                1002
+            ]
+        },
+        {
+            "id": 40122,
+            "name": "southeast cliff corner",
+            "width": 2,
+            "height": 2,
+            "exactSize": 64,
+            "layers": 1,
+            "patternX": 1,
+            "patternY": 1,
+            "patternZ": 1,
+            "frames": 1,
+            "flags": {
+                "hd": true,
+                "notWalkable": true,
+                "blockProjectile": true
+            },
+            "sprites": [
+                1003,
+                1004,
+                1005,
+                1006
+            ]
+        },
+        {
+            "id": 40123,
+            "name": "southwest cliff corner",
+            "width": 2,
+            "height": 2,
+            "exactSize": 64,
+            "layers": 1,
+            "patternX": 1,
+            "patternY": 1,
+            "patternZ": 1,
+            "frames": 1,
+            "flags": {
+                "hd": true,
+                "notWalkable": true,
+                "blockProjectile": true
+            },
+            "sprites": [
+                1007,
+                1008,
+                1009,
+                1010
+            ]
+        },
+        {
+            "id": 40124,
+            "name": "cracked cliff face",
+            "width": 2,
+            "height": 2,
+            "exactSize": 64,
+            "layers": 1,
+            "patternX": 1,
+            "patternY": 1,
+            "patternZ": 1,
+            "frames": 1,
+            "flags": {
+                "hd": true,
+                "notWalkable": true,
+                "blockProjectile": true
+            },
+            "sprites": [
+                1011,
+                1012,
+                1013,
+                1014
+            ]
+        },
+        {
+            "id": 40125,
+            "name": "mossy cliff face",
+            "width": 2,
+            "height": 2,
+            "exactSize": 64,
+            "layers": 1,
+            "patternX": 1,
+            "patternY": 1,
+            "patternZ": 1,
+            "frames": 1,
+            "flags": {
+                "hd": true,
+                "notWalkable": true,
+                "blockProjectile": true
+            },
+            "sprites": [
+                1015,
+                1016,
+                1017,
+                1018
             ]
         },
         {

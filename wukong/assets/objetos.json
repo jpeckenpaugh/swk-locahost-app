@@ -183,6 +183,42 @@
     "blocksSolid": true,
     "blocksProjectile": true
    }
+  },
+  "40120": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40121": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40122": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40123": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40124": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40125": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
   }
  }
 }

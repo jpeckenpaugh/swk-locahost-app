@@ -18,7 +18,7 @@
       ],
       "tamano": [
         384,
-        256
+        448
       ],
       "piezas": [
         {
@@ -282,6 +282,188 @@
               5
             ]
           ]
+        },
+        {
+          "id": 40010,
+          "nombre": "cave floor",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 170
+            },
+            "fullGround": true,
+            "minimap": 86
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 170
+          },
+          "celdas": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 40011,
+          "nombre": "cave rock",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 200
+            },
+            "fullGround": true,
+            "minimap": 86,
+            "notWalkable": true
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 200,
+            "blocksSolid": 1
+          },
+          "celdas": [
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 40012,
+          "nombre": "seabed sand",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 180
+            },
+            "fullGround": true,
+            "minimap": 43
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 180
+          },
+          "celdas": [
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 40013,
+          "nombre": "tide moss",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 160
+            },
+            "fullGround": true,
+            "minimap": 28
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 160
+          },
+          "celdas": [
+            [
+              5,
+              0
+            ],
+            [
+              5,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 40014,
+          "nombre": "canopy planks",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 140
+            },
+            "fullGround": true,
+            "minimap": 29
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 140
+          },
+          "celdas": [
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 40015,
+          "nombre": "rope bridge",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 130
+            },
+            "fullGround": true,
+            "minimap": 29
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 130
+          },
+          "celdas": [
+            [
+              6,
+              0
+            ]
+          ]
+        },
+        {
+          "id": 40016,
+          "nombre": "cliff rock",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 200
+            },
+            "fullGround": true,
+            "minimap": 86,
+            "notWalkable": true
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 200,
+            "blocksSolid": 1
+          },
+          "celdas": [
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ]
+          ]
         }
       ]
     },
@@ -294,7 +476,7 @@
       ],
       "tamano": [
         512,
-        512
+        896
       ],
       "piezas": [
         {
@@ -550,6 +732,122 @@
           "xml": {
             "blocksSolid": 1,
             "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40114,
+          "nombre": "cliff outcrop",
+          "articulo": "a",
+          "celdas": [
+            [
+              4,
+              0
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 86
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40115,
+          "nombre": "stone steps",
+          "articulo": "",
+          "celdas": [
+            [
+              4,
+              1
+            ]
+          ],
+          "flags": {},
+          "xml": {}
+        },
+        {
+          "id": 40116,
+          "nombre": "climbing vine",
+          "articulo": "a",
+          "celdas": [
+            [
+              4,
+              2
+            ]
+          ],
+          "flags": {
+            "forceUse": true
+          },
+          "xml": {
+            "useable": 1
+          }
+        },
+        {
+          "id": 40117,
+          "nombre": "tidal pool",
+          "articulo": "a",
+          "celdas": [
+            [
+              5,
+              0
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ]
+          ],
+          "flags": {
+            "animateAlways": true,
+            "minimap": 52
+          },
+          "xml": {},
+          "como": "fotogramas"
+        },
+        {
+          "id": 40118,
+          "nombre": "glowing mushroom",
+          "articulo": "a",
+          "celdas": [
+            [
+              4,
+              3
+            ]
+          ],
+          "flags": {
+            "light": {
+              "level": 4,
+              "color": 215
+            },
+            "minimap": 29
+          },
+          "xml": {}
+        },
+        {
+          "id": 40119,
+          "nombre": "coral spire",
+          "articulo": "a",
+          "celdas": [
+            [
+              6,
+              0
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "minimap": 52
+          },
+          "xml": {
+            "blocksSolid": 1
           }
         }
       ]

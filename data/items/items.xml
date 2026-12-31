@@ -15,6 +15,13 @@
 	<item id="40007" name="jungle moss"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="150" /></item>
 	<item id="40008" name="savanna grass"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="140" /></item>
 	<item id="40009" name="amber woodland"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="150" /></item>
+	<item id="40010" name="cave floor"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="170" /></item>
+	<item id="40011" name="cave rock"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="200" /><attribute key="blocksSolid" value="1" /></item>
+	<item id="40012" name="seabed sand"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="180" /></item>
+	<item id="40013" name="tide moss"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="160" /></item>
+	<item id="40014" name="canopy planks"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="140" /></item>
+	<item id="40015" name="rope bridge"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="130" /></item>
+	<item id="40016" name="cliff rock"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="200" /><attribute key="blocksSolid" value="1" /></item>
 	<item id="40101" article="a" name="palm tree"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
 	<item id="40102" article="a" name="banana tree"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
 	<item id="40103" article="a" name="flowering bush"><attribute key="blocksSolid" value="1" /></item>
@@ -28,6 +35,12 @@
 	<item id="40111" article="a" name="webbed nest"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
 	<item id="40112" article="a" name="great beast den"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
 	<item id="40113" article="a" name="pasture arch"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
+	<item id="40114" article="a" name="cliff outcrop"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
+	<item id="40115" name="stone steps"></item>
+	<item id="40116" article="a" name="climbing vine"><attribute key="useable" value="1" /></item>
+	<item id="40117" article="a" name="tidal pool"></item>
+	<item id="40118" article="a" name="glowing mushroom"></item>
+	<item id="40119" article="a" name="coral spire"><attribute key="blocksSolid" value="1" /></item>
 	<item id="40201" article="a" name="traveler's backpack"><attribute key="weight" value="1800" /><attribute key="slotType" value="backpack" /><attribute key="isContainer" value="1" /><attribute key="containerSize" value="100" /><attribute key="pickupable" value="1" /><attribute key="description" value="A sturdy traveler's pack with a jade clasp; it holds the treasures of the road." /></item>
 	<item id="40202" article="a" name="peach"><attribute key="weight" value="100" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /><attribute key="description" value="A sweet island peach. Right-click to eat; restores health." /></item>
 	<item id="40203" article="a" name="banana"><attribute key="weight" value="100" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /><attribute key="description" value="A ripe banana from the grove. Right-click to eat; restores a little health and mana." /></item>

@@ -377,7 +377,7 @@ function elderGreetingText(player, fallbackGreeting) {
     const hasPearlStage = pearl !== null && Number(pearl) >= 1;
 
     if (completed) {
-        return 'Elder Tamarin: “The Tide Pearl is home and the village rests easy. Thank you, ' + playerName(player) + '.”';
+        return 'Elder Tamarin: “The Tide Pearl is home, the Tide Grotto beneath the north beach is quiet again, and the village rests easy. Thank you, ' + playerName(player) + '.”';
     }
 
     if (hasPearlStage) {
@@ -394,7 +394,7 @@ function elderGreetingText(player, fallbackGreeting) {
             }
             return 'Elder Tamarin: “You found it! The Tide Pearl sings again — thank you, ' + playerName(player) + '. Wear the Sunforged Circlet with honor.”';
         }
-        return 'Elder Tamarin: “You carry the hope of the Tide Pearl, but not the pearl itself. Bring the Tide Pearl to me, ' + playerName(player) + '.”';
+        return 'Elder Tamarin: “You carry the hope of the Tide Pearl, but not the pearl itself. Bring the Tide Pearl from the Tide Grotto to me, ' + playerName(player) + '.”';
     }
 
     const village = clampInt(getStore(player, VILLAGE_STORAGE), 3);
@@ -411,7 +411,7 @@ function elderGreetingText(player, fallbackGreeting) {
             progress.spiders + ' of 1) there.”';
     }
 
-    return 'Elder Tamarin: “The south is quiet, but the Tide Pearl is still missing. Search the north beach — a naga or crab there may hold it.”';
+    return 'Elder Tamarin: “The south is quiet, but the Tide Pearl is still missing. Find the tidal pool near the naga shrine on the north beach and descend into the Tide Grotto; crabs (or nagas) there may hold the Tide Pearl.”';
 }
 
 /** Short state-aware hint for Keeper Mango, Pip, or anyone asking about the quest. */
@@ -425,7 +425,7 @@ function hintFor(player, npcKey) {
     }
     const doneValue = getStore(player, DONE_STORAGE);
     if (doneValue !== null && Number(doneValue) >= 1) {
-        return 'The Tide Pearl is safe in Wukong Village. The east meadow and west woods are peaceful again.';
+        return 'The Tide Pearl is safe in Wukong Village and the Tide Grotto beneath the north beach is quiet again. The east meadow and west woods are peaceful.';
     }
     const pearl = getStore(player, PEARL_STORAGE);
     if (pearl !== null && Number(pearl) >= 1) {
@@ -436,7 +436,7 @@ function hintFor(player, npcKey) {
         const remaining = remainingVillagers(player);
         const who = remaining.length > 0 ? listNames(remaining) : 'the villagers';
         return 'The Tide Pearl is tied to our village. Speak with ' + who +
-            '; then look to the southern wilds, the north beach, and remember the east meadow and west woods are peaceful.';
+            '; then look to the southern wilds, the north beach and the Tide Grotto below it, while the east meadow and west woods stay peaceful.';
     }
     const progress = southProgress(player);
     if (!progress.done) {
@@ -444,7 +444,7 @@ function hintFor(player, npcKey) {
             progress.snakes + '/3), scorpions (' + progress.scorpions + '/2) and spiders (' +
             progress.spiders + '/1) there.';
     }
-    return 'The southern wilds are quiet. A naga or crab on the north beach may hold the Tide Pearl. The east meadow and west woods are peaceful.';
+    return 'The southern wilds are quiet. Find the tidal pool near the naga shrine on the north beach and descend into the Tide Grotto; crabs (or nagas) there may hold the Tide Pearl. The east meadow and west woods are peaceful.';
 }
 
 module.exports = {

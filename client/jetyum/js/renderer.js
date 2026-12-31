@@ -561,10 +561,18 @@ export class Renderer {
     /**
      * LA OSCURIDAD: una capa negra tanto más opaca cuanto menos luz tiene el mundo (de noche),
      * con un agujero redondo alrededor del jugador del tamaño de su luz.
+     *
+     * En las cuevas y grutas (`camera.z >= 8`) la misma capa lleva además un tinte azul-negro
+     * ambiental, algo más intenso cuanto más profunda es la planta. Va en la capa ANTES de los
+     * agujeros de luz, así que las luces del jugador y de los objetos también abren hueco en el
+     * tinte y siguen leyéndose; los nombres, barras y textos flotantes se pintan después de esta
+     * capa, así que nunca quedan teñidos. En superficie y capas elevadas (z5–z7) no se aplica.
      */
     _drawOscuridad(camera, state) {
         const luzMundo = state && state.luzMundo !== undefined ? state.luzMundo : 255;
-        if (luzMundo >= 250) {
+        const piso = camera && Number.isFinite(Number(camera.z)) ? Number(camera.z) : 7;
+        const tinteCueva = piso < 8 ? 0 : (piso >= 10 ? 0.37 : (piso >= 9 ? 0.34 : 0.30));
+        if (luzMundo >= 250 && tinteCueva <= 0) {
             return;
         }
         const ancho = Math.round(this.viewWidth * this.escala);
@@ -577,10 +585,16 @@ export class Renderer {
         const c = this._capaNoche.getContext('2d');
         c.globalCompositeOperation = 'source-over';
         c.clearRect(0, 0, ancho, alto);
-        c.fillStyle = 'rgba(0, 0, 12, ' + ((255 - luzMundo) / 255 * 0.88).toFixed(3) + ')';
-        c.fillRect(0, 0, ancho, alto);
+        if (luzMundo < 250) {
+            c.fillStyle = 'rgba(0, 0, 12, ' + ((255 - luzMundo) / 255 * 0.88).toFixed(3) + ')';
+            c.fillRect(0, 0, ancho, alto);
+        }
+        if (tinteCueva > 0) {
+            c.fillStyle = 'rgba(6, 14, 28, ' + tinteCueva.toFixed(2) + ')';
+            c.fillRect(0, 0, ancho, alto);
+        }
         // El jugador está siempre en el centro (la cámara le sigue).
-        const radio = ((state.luzPropia || 0) + 1.2) * TILE * this.escala;
+        const radio = (((state && state.luzPropia) || 0) + 1.2) * TILE * this.escala;
         const cx = (camera.width / 2 + TILE / 2) * this.escala;
         const cy = (camera.height / 2 + TILE / 2) * this.escala;
         const g = c.createRadialGradient(cx, cy, radio * 0.25, cx, cy, radio);

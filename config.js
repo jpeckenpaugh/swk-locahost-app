@@ -80,7 +80,7 @@ module.exports = {
     visibleTilesX: 21,
     visibleTilesY: 11,
     viewFloorsBelow: 2,
-    viewFloorsAbove: 1,
+    viewFloorsAbove: 2,
 
     // -----------------------------------------------------------------------
     // Red

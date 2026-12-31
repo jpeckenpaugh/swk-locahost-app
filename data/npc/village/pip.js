@@ -82,7 +82,7 @@ module.exports = {
         {
             words: ['north', 'north beach', 'beach', 'shore', 'sea', 'coast'],
             say: (npc) => {
-                npc.say('North is the beach! The sand is lovely, but nagas slither out of the surf and crabs pinch at your toes. I only peek from behind a palm tree.');
+                npc.say('North is the beach! The sand is lovely, but nagas slither out of the surf and crabs pinch at your toes. Watch for the tidal pool by the naga shrine — it slides down into the Tide Grotto!');
             }
         },
         {
@@ -94,19 +94,19 @@ module.exports = {
         {
             words: ['east', 'east meadow', 'meadow', 'pigs', 'pig', 'bulls', 'bull'],
             say: (npc) => {
-                npc.say('East is the meadow. The pigs are funny and the bulls are gentle. They will not hurt you — just do not startle them.');
+                npc.say('East is the meadow. The pigs are funny and the bulls are gentle. They will not hurt you — just do not startle them. Up in the trees, the Canopy Walk is a great place to scout from!');
             }
         },
         {
             words: ['west', 'west woods', 'lions', 'lion', 'bears', 'bear'],
             say: (npc) => {
-                npc.say('West is the deep wood. Lions nap under the trees and bears shuffle along the path. They are friendly if you keep your distance.');
+                npc.say('West is the deep wood. Lions nap under the trees and bears shuffle along the path. Above them are the Lion Savanna and Lion Peak, and below are the bear caves — Bear Den, Bear Hollow and the Deep Den. They are friendly if you keep your distance.');
             }
         },
         {
             words: ['regions', 'region', 'directions', 'direction', 'map', 'where', 'island', 'around', 'paths', 'way'],
             say: (npc) => {
-                npc.say('Easy! North is the beach with nagas and crabs; south is the dangerous part with snakes, scorpions and spiders; east is the friendly meadow with pigs and bulls; west is the wood with lions and bears.');
+                npc.say('Easy! The village sits elevated above the Village Cliffs. North is the beach with nagas and crabs, and below it the Tide Grotto and Sunken Reef; south is the dangerous part with snakes, scorpions and spiders; east is the friendly meadow with pigs and bulls under the Canopy Walk; west is the wood with lions and bears, with the Lion Savanna and Lion Peak above and the bear caves below.');
             }
         },
         {
@@ -116,9 +116,15 @@ module.exports = {
             }
         },
         {
+            words: ['canopy', 'canopy walk', 'cave', 'caves', 'bear den', 'bear hollow', 'deep den', 'grotto', 'tide grotto', 'sunken reef', 'peak', 'lion peak', 'lion savanna', 'stairs', 'stone steps', 'steps', 'climb', 'climbing vine', 'vine', 'tidal pool', 'highland', 'highland paths', 'village cliffs'],
+            say: (npc) => {
+                npc.say('Just climb the stone stairs or a climbing vine, or step into a tidal pool! The Canopy Walk runs through the eastern treetops, the Lion Savanna and Lion Peak overlook the western woods, the bear caves hide under the western cliffs, and the tidal pool by the naga shrine drops into the Tide Grotto and Sunken Reef.');
+            }
+        },
+        {
             words: ['help', 'hint', 'hints', 'advice', 'tips', 'guide', 'how'],
             say: (npc) => {
-                npc.say('Look at your "gear", grab some "peaches" or "bananas", and ask me about "north", "south", "east" or "west". I can also tell you about "jade coins"!');
+                npc.say('Look at your "gear", grab some "peaches" or "bananas", and ask me about "north", "south", "east" or "west" — or "canopy", "caves", "peak" or "grotto"! I can also tell you about "jade coins"!');
             }
         },
         {

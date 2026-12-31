@@ -160,6 +160,7 @@ function createFakePlayer(options) {
         cancels: [],
         removed: [],
         added: [],
+        teleports: [],
         failedAdds: [],
         moneyAdded: []
     };
@@ -178,6 +179,18 @@ function createFakePlayer(options) {
         isMonster() { return false; },
         getPosition() { return { x: state.position.x, y: state.position.y, z: state.position.z }; },
         __setPosition(x, y, z) { state.position = { x: x, y: y, z: z === undefined ? state.position.z : z }; return player; },
+        teleportTo(dest) {
+            const to = {
+                x: Number(dest && dest.x),
+                y: Number(dest && dest.y),
+                z: Number(dest && dest.z)
+            };
+            state.teleports.push(to);
+            if (Number.isFinite(to.x) && Number.isFinite(to.y) && Number.isFinite(to.z)) {
+                state.position = { x: to.x, y: to.y, z: to.z };
+            }
+            return true;
+        },
         getHealth() { return state.health; },
         getMaxHealth() { return state.maxHealth; },
         getMana() { return state.mana; },
@@ -838,7 +851,8 @@ check('misión The Tide Pearl: definición, misiones y diario', () => {
         verbose: false
     });
     eq(loaded.byKind.quest, 1, 'loaded quests');
-    eq(loaded.byKind.action, 2, 'loaded action modules');
+    eq(loaded.byKind.action, 3, 'loaded action modules');
+    eq(loaded.byKind.movement, 1, 'loaded movement modules');
     eq(loaded.byKind.event, 2, 'loaded event definitions');
     eq(loaded.byKind.globalevent, 1, 'loaded globalevent definitions');
     assert(fakeRegistry.defs.some((d) => d.type === 'quest' && d.name === 'The Tide Pearl'), 'quest registered');
@@ -1015,28 +1029,72 @@ check('flujo de la misión: login, aldea, sur, perla, entrega y recompensa', () 
     return 'login → village → south → pearl → turn-in + retries OK';
 });
 
-check('regiones: clasificación, aviso inicial y cambios', () => {
+check('regiones: clasificación z-aware, códigos, aviso inicial y cambios', () => {
     const regions = require('../data/scripts/globalevents/regions.js');
     eq(regions.type, 'globalevent', 'regions type');
     eq(regions.name, 'regions', 'regions name');
     eq(regions.event, 'think', 'regions event');
     eq(regions.interval, 1000, 'regions interval');
     assert(typeof regions.onThink === 'function', 'regions onThink');
-    const cases = [
-        [48, 48, 'Wukong Village'],
-        [58, 38, 'Wukong Village'],
-        [48, 32, 'North Beach'],
-        [90, 10, 'North Beach'],
-        [10, 64, 'Southern Wilds'],
-        [90, 64, 'Southern Wilds'],
-        [64, 40, 'East Meadow'],
-        [32, 40, 'West Woods'],
-        [48, 36, 'Island Paths'],
-        [59, 48, 'Island Paths']
-    ];
-    cases.forEach(([x, y, expected]) => {
-        eq(regions.regionAt(x, y), expected, 'region at ' + x + ',' + y);
+    assert(regions.REGION_CODES, 'REGION_CODES exported');
+    const expectedCodes = {
+        'Wukong Village': 1, 'North Beach': 2, 'Southern Wilds': 3,
+        'East Meadow': 4, 'West Woods': 5, 'Island Paths': 6
+    };
+    Object.entries(expectedCodes).forEach(([name, code]) => {
+        eq(regions.REGION_CODES[name], code, 'legacy region code ' + name);
     });
+    const newNames = ['Village Cliffs', 'Highland Paths', 'Lion Savanna', 'Lion Peak',
+        'Canopy Walk', 'Bear Den', 'Bear Hollow', 'Deep Den', 'Tide Grotto', 'Sunken Reef'];
+    const newCodes = newNames.map((name) => regions.REGION_CODES[name]);
+    assert(newCodes.every((code) => Number.isInteger(code) && code > 6), 'new region codes are stable integers > 6');
+    eq(new Set(newCodes).size, newNames.length, 'new region codes unique');
+    const cases = [
+        // Surface floor z=7: village cliffs ring, then the four quarters / paths.
+        [48, 48, 7, 'Village Cliffs'],
+        [58, 38, 7, 'Village Cliffs'],
+        [61, 48, 7, 'Village Cliffs'],
+        [62, 48, 7, 'Island Paths'],
+        [48, 32, 7, 'North Beach'],
+        [90, 10, 7, 'North Beach'],
+        [10, 64, 7, 'Southern Wilds'],
+        [90, 64, 7, 'Southern Wilds'],
+        [64, 40, 7, 'East Meadow'],
+        [32, 40, 7, 'West Woods'],
+        [48, 34, 7, 'Island Paths'],
+        // Floor 6: Lion Savanna west, elevated town footprint, highland elsewhere.
+        [48, 48, 6, 'Wukong Village'],
+        [58, 48, 6, 'Wukong Village'],
+        [48, 58, 6, 'Wukong Village'],
+        [34, 48, 6, 'Lion Savanna'],
+        [20, 40, 6, 'Lion Savanna'],
+        [60, 48, 6, 'Highland Paths'],
+        [70, 40, 6, 'Highland Paths'],
+        // Floor 5: Lion Peak west, Canopy Walk east.
+        [20, 48, 5, 'Lion Peak'],
+        [34, 48, 5, 'Lion Peak'],
+        [35, 48, 5, 'Canopy Walk'],
+        [70, 40, 5, 'Canopy Walk'],
+        // Underground floors z>=8: western bear caves and eastern tide grotto.
+        [20, 48, 8, 'Bear Den'],
+        [20, 48, 9, 'Bear Hollow'],
+        [20, 48, 10, 'Deep Den'],
+        [20, 48, 11, 'Bear Den'],
+        [39, 48, 10, 'Deep Den'],
+        [40, 48, 10, 'Tide Grotto'],
+        [60, 40, 8, 'Tide Grotto'],
+        [60, 40, 9, 'Sunken Reef'],
+        [60, 40, 10, 'Tide Grotto'],
+        [60, 40, 12, 'Tide Grotto'],
+        // Lower / unknown floors.
+        [48, 48, 4, 'Highland Paths'],
+        [48, 48, 0, 'Highland Paths']
+    ];
+    cases.forEach(([x, y, z, expected]) => {
+        eq(regions.regionAt(x, y, z), expected, 'region at ' + x + ',' + y + ',' + z);
+    });
+    // Two-argument compatibility defaults to the surface floor.
+    eq(regions.regionAt(48, 48), 'Village Cliffs', 'two-argument default z=7');
     const oldGame = globalThis.Game;
     const p = createFakePlayer({ id: 5300 });
     p.__setPosition(48, 48, 7);
@@ -1044,8 +1102,8 @@ check('regiones: clasificación, aviso inicial y cambios', () => {
     try {
         regions.onThink();
         eq(p._state.messages.length, 1, 'first tick announces once');
-        eq(p._state.messages[0], 'Entering: Wukong Village', 'first region message');
-        eq(p.getStorageValue('region.current'), 'Wukong Village', 'region.current stored');
+        eq(p._state.messages[0], 'Entering: Village Cliffs', 'first region message');
+        eq(p.getStorageValue('region.current'), 'Village Cliffs', 'region.current stored');
         regions.onThink();
         eq(p._state.messages.length, 1, 'same region does not repeat');
         p.__setPosition(70, 20, 7);
@@ -1055,32 +1113,48 @@ check('regiones: clasificación, aviso inicial y cambios', () => {
         eq(p.getStorageValue('region.current'), 'North Beach', 'region current updated');
         regions.onThink();
         eq(p._state.messages.length, 2, 'north does not repeat');
-        p.__setPosition(70, 40, 7);
-        regions.onThink();
-        eq(p._state.messages[2], 'Entering: East Meadow', 'east message');
-        p.__setPosition(20, 40, 7);
-        regions.onThink();
-        eq(p._state.messages[3], 'Entering: West Woods', 'west message');
-        p.__setPosition(80, 70, 7);
-        regions.onThink();
-        eq(p._state.messages[4], 'Entering: Southern Wilds', 'south message');
-        p.__setPosition(48, 36, 7);
-        regions.onThink();
-        eq(p._state.messages[5], 'Entering: Island Paths', 'paths message');
+
+        const moves = [
+            [70, 40, 7, 'East Meadow'],
+            [20, 40, 7, 'West Woods'],
+            [80, 70, 7, 'Southern Wilds'],
+            [48, 34, 7, 'Island Paths'],
+            [48, 48, 6, 'Wukong Village'],
+            [48, 48, 5, 'Canopy Walk'],
+            [20, 48, 6, 'Lion Savanna'],
+            [20, 48, 5, 'Lion Peak'],
+            [20, 48, 9, 'Bear Hollow'],
+            [20, 48, 10, 'Deep Den'],
+            [20, 48, 8, 'Bear Den'],
+            [60, 48, 8, 'Tide Grotto'],
+            [60, 48, 9, 'Sunken Reef'],
+            [48, 48, 4, 'Highland Paths']
+        ];
+        moves.forEach(([x, y, z, expected], index) => {
+            p.__setPosition(x, y, z);
+            regions.onThink();
+            eq(p._state.messages.length, 3 + index, 'announce ' + expected);
+            eq(p._state.messages[2 + index], 'Entering: ' + expected, 'message ' + expected);
+            eq(p.getStorageValue('region.current'), expected, 'storage ' + expected);
+            // same position again is silent
+            regions.onThink();
+            eq(p._state.messages.length, 3 + index, 'no repeat ' + expected);
+        });
+        eq(p._state.messages.length, 16, 'all transitions announced once');
 
         // Missing methods must not crash and must not spam unrelated players.
         const inert = { getId: () => 5301 };
         const inert2 = { getId: () => 5302, getPosition: () => null };
         globalThis.Game = { getPlayers: () => [inert, inert2, p] };
         regions.onThink();
-        eq(p._state.messages.length, 6, 'inert players do not spam');
+        eq(p._state.messages.length, 16, 'inert players do not spam');
     } finally {
         globalThis.Game = oldGame;
         if (oldGame === undefined) {
             delete globalThis.Game;
         }
     }
-    return '6 regions + one-shot messages OK';
+    return '16 regions + stable codes + one-shot messages OK';
 });
 
 check('NPC: saludo cuenta una vez, usa getName y keywords de misión', () => {
@@ -1140,7 +1214,134 @@ check('NPC: saludo cuenta una vez, usa getName y keywords de misión', () => {
             }
         }
     }
-    return 'one-time meetings + quest keywords OK';
+    for (const [name, mod] of ORDER) {
+        for (const word of ['canopy', 'cave', 'caves', 'grotto', 'peak', 'stairs', 'climb']) {
+            const entry = mod.keywords.find((k) => matchesWords(k.words, [word]));
+            assert(entry, name + ' missing vertical keyword ' + word);
+            const out = say(entry, createFakePlayer({ id: 5450 }));
+            assert(out.length > 0, name + ' empty reply for ' + word);
+            assert(/canopy|grotto|cave|peak|stair|vine/.test(out), name + ' vertical reply for ' + word + ': ' + out);
+        }
+    }
+    return 'one-time meetings + quest/vertical keywords OK';
+});
+
+// ---------------------------------------------------------------------------
+// Vertical traversal: floorchange movement, climb action, Tide Grotto hints
+// ---------------------------------------------------------------------------
+check('floorchange: stepin teletransporta 40115/40116/40117 y ignora no jugadores', () => {
+    const floorchange = require('../data/scripts/movements/floorchange.js');
+    eq(floorchange.type, 'movement', 'floorchange type');
+    eq(floorchange.event, 'stepin', 'floorchange event');
+    eq(JSON.stringify(floorchange.ids), JSON.stringify([40115, 40116, 40117]), 'floorchange ids');
+    const messages = {
+        40115: 'You take the stone steps.',
+        40116: 'You climb the vine.',
+        40117: 'You slip into the tidal pool.'
+    };
+    const travelItem = (id, dest) => ({
+        getId: () => id,
+        getAttribute: (key) => (key === 'teleportDestination' ? dest : undefined)
+    });
+    Object.entries(messages).forEach(([idText, expectedMessage], index) => {
+        const id = Number(idText);
+        const p = createFakePlayer({ id: 5600 + index });
+        const dest = { x: 40 + index, y: 50 + index, z: 6 - index };
+        const item = travelItem(id, dest);
+        assert(floorchange.onStepIn(p, item, { x: 1, y: 2, z: 7 }, { x: 1, y: 2, z: 7 }) === true,
+            'stepin returns true for ' + id);
+        eq(p._state.teleports.length, 1, 'teleport called for ' + id);
+        eq(JSON.stringify(p._state.teleports[0]), JSON.stringify({
+            x: Number(dest.x), y: Number(dest.y), z: Number(dest.z)
+        }), 'teleport destination for ' + id);
+        eq(p._state.messages[0], expectedMessage, 'traversal message for ' + id);
+    });
+
+    // Non-players are ignored (no teleport, no message).
+    const nonPlayer = {
+        isPlayer: () => false,
+        teleported: false,
+        teleportTo() { this.teleported = true; return true; },
+        sendTextMessage() { throw new Error('non-player should not receive messages'); }
+    };
+    assert(floorchange.onStepIn(nonPlayer, travelItem(40116, { x: 1, y: 2, z: 5 })) === true,
+        'non-player stepin still returns true');
+    eq(nonPlayer.teleported, false, 'non-player not teleported');
+    assert(floorchange.onStepIn(null, travelItem(40116, { x: 1, y: 2, z: 5 })) === true,
+        'missing creature does not crash');
+    assert(floorchange.onStepIn({}, travelItem(40116, { x: 1, y: 2, z: 5 })) === true,
+        'creature without isPlayer does not crash');
+
+    // Missing / malformed destination: graceful generic message, no teleport.
+    const pMissing = createFakePlayer({ id: 5610 });
+    assert(floorchange.onStepIn(pMissing, travelItem(40116, undefined)) === true, 'missing dest returns true');
+    eq(pMissing._state.teleports.length, 0, 'missing dest does not teleport');
+    assert(pMissing._state.messages.length === 1 && pMissing._state.messages[0].length > 0,
+        'missing dest sends a generic message');
+    const pBad = createFakePlayer({ id: 5611 });
+    floorchange.onStepIn(pBad, travelItem(40117, { x: 'nope', y: 3, z: 9 }));
+    eq(pBad._state.teleports.length, 0, 'malformed dest does not teleport');
+    assert(pBad._state.messages[0].length > 0, 'malformed dest sends generic message');
+    return '3 traversal ids + ignored non-players + missing dest OK';
+});
+
+check('climb: usar 40116 teletransporta y avisa; destino ausente no rompe', () => {
+    const climb = require('../data/scripts/actions/climb.js');
+    eq(climb.type, 'action', 'climb type');
+    eq(JSON.stringify(climb.ids), JSON.stringify([40116]), 'climb ids');
+    const item = {
+        getId: () => 40116,
+        getAttribute: (key) => (key === 'teleportDestination' ? { x: 44, y: 33, z: 5 } : undefined)
+    };
+    const p = createFakePlayer({ id: 5620 });
+    assert(climb.onUse(p, item, null, null, null, false) === true, 'climb returns true');
+    eq(p._state.teleports.length, 1, 'climb teleports');
+    eq(JSON.stringify(p._state.teleports[0]), JSON.stringify({ x: 44, y: 33, z: 5 }), 'climb destination');
+    eq(p._state.messages[0], 'You climb the vine.', 'climb message');
+    assert(climb.onUse(p, { getId: () => 40116, getAttribute: () => undefined }) === true,
+        'climb missing dest returns true');
+    eq(p._state.teleports.length, 1, 'climb missing dest does not teleport');
+    assert(p._state.messages.length === 2 && p._state.messages[1].length > 0, 'climb missing dest message');
+    assert(climb.onUse(null, item) === true, 'climb null player safe');
+    return 'climb valid/missing dest OK';
+});
+
+check('Tide Pearl: pistas tras el sur mencionan el Tide Grotto y cangrejos', () => {
+    const tide = require('../data/quests/tide.js');
+    const p = createFakePlayer({
+        id: 5630,
+        storages: {
+            'tide.quest': 1, 'tide.village': 3,
+            'tide.met.elder': 1, 'tide.met.mango': 1, 'tide.met.pip': 1,
+            'tide.snakes': 3, 'tide.scorpions': 2, 'tide.spiders': 1,
+            'tide.pearl': 0
+        }
+    });
+    const hint = tide.hintFor(p, 'mango').toLowerCase();
+    assert(hint.includes('tidal pool'), 'hint mentions tidal pool: ' + hint);
+    assert(hint.includes('naga shrine'), 'hint mentions naga shrine: ' + hint);
+    assert(hint.includes('tide grotto'), 'hint mentions Tide Grotto: ' + hint);
+    assert(hint.includes('crab') || hint.includes('crabs'), 'hint mentions crabs: ' + hint);
+    const elder = tide.elderGreetingText(p, 'fallback').toLowerCase();
+    assert(elder.includes('tidal pool'), 'elder mentions tidal pool: ' + elder);
+    assert(elder.includes('naga shrine'), 'elder mentions naga shrine: ' + elder);
+    assert(elder.includes('tide grotto'), 'elder mentions Tide Grotto: ' + elder);
+    assert(elder.includes('crab') || elder.includes('crabs'), 'elder mentions crabs: ' + elder);
+    // A Crab killed in the Tide Grotto (same monster name) grants the pearl.
+    const pCrab = createFakePlayer({
+        id: 5631,
+        storages: {
+            'tide.quest': 1, 'tide.village': 3,
+            'tide.met.elder': 1, 'tide.met.mango': 1, 'tide.met.pip': 1,
+            'tide.snakes': 3, 'tide.scorpions': 2, 'tide.spiders': 1,
+            'tide.pearl': 0
+        }
+    });
+    assert(tide.onMonsterKill(pCrab, 'Crab') === true, 'grotto crab kill handled');
+    eq(pCrab.getItemCount(40309), 1, 'grotto crab grants pearl');
+    eq(pCrab.getStorageValue('tide.pearl'), 1, 'grotto crab sets pearl storage');
+    eq(pCrab.getStorageValue('tide.done'), 0, 'grotto crab opens return stage');
+    return 'Tide Grotto hints + crab pearl OK';
 });
 
 console.log('');

@@ -764,7 +764,8 @@ export class ClientWorld {
 
     /**
      * LA PRIMERA PLANTA QUE SE DIBUJA, desde una posición: las de más arriba se ocultan si tapan
-     * al jugador. Es `MapView::calcFirstVisibleFloor` de OTClient.
+     * al jugador. Es `MapView::calcFirstVisibleFloor` de OTClient, con una excepción para la isla
+     * vertical: las capas al aire libre (`z < 7`: z6 pueblo/meseta, z5 copa) NUNCA son techo.
      *
      * Para cada planta de arriba se miran dos casillas: la que está JUSTO ENCIMA (x, y) y la que
      * por el desplazamiento entre plantas cae EN PANTALLA encima del jugador (x+d, y+d). Si alguna
@@ -772,10 +773,24 @@ export class ClientWorld {
      * piso de arriba, en un sótano no se ve la calle, y en la calle sí se ven los pisos altos de
      * los edificios. Se mira también alrededor (las cuatro vecinas que se pueden pisar) para que
      * el techo no parpadee al cruzar una puerta.
+     *
+     * La meseta z6 y la cima del león z5 son plataformas abiertas: no deben ocultar las
+     * plantas de alrededor cuando el jugador está debajo. Las pasarelas de las copas (z5) sí
+     * se ocultan a quien está en z6 o z7: dibujadas sobre la aldea taparían plazas, NPCs y
+     * caminos. Desde la propia copa (z5) se ven la copa, la aldea (z6) y el suelo (z7).
+     * En una cueva z8+ se conserva la regla de siempre: la superficie o la cueva de arriba
+     * tapan si tienen suelo sólido encima.
      */
     firstVisibleFloor(x, y, z) {
-        let primera = 0;
+        // Desde abajo no se dibuja la capa de copas (z5); sólo desde la copa o por encima.
+        let primera = (z === 6 || z === 7) ? 6 : 0;
         const vecinas = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+        const tapaLaVista = (tile, piso) => {
+            if (!tile || !tile.ground) {
+                return false;
+            }
+            return piso >= 7 || piso === 5;
+        };
         vecinas.forEach(([ix, iy], i) => {
             const px = x + ix;
             const py = y + iy;
@@ -786,10 +801,15 @@ export class ClientWorld {
                 }
             }
             for (let d = 1; z - d >= primera; d += 1) {
-                const encima = this.getTile(px, py, z - d);
-                const tapa = this.getTile(px + d, py + d, z - d);
-                if ((encima && encima.ground) || (tapa && tapa.ground)) {
-                    primera = z - d + 1;
+                const piso = z - d;
+                // z0..4 no tienen arte de techo; z6 es una meseta al aire libre.
+                if (piso <= 4 || piso === 6) {
+                    continue;
+                }
+                const encima = this.getTile(px, py, piso);
+                const tapa = this.getTile(px + d, py + d, piso);
+                if (tapaLaVista(encima, piso) || tapaLaVista(tapa, piso)) {
+                    primera = piso + 1;
                     break;
                 }
             }

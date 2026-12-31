@@ -805,6 +805,552 @@ function bosqueAmbar(variante) {
 }
 
 // ---------------------------------------------------------------------------
+// SUELO DE CUEVA (2 variantes): piedra gris-marrón áspera con guijarros y raíces
+// ---------------------------------------------------------------------------
+
+/** Rellena la capa con una rampa aplicando tramado ordenado en los cortes. */
+function rellenarRampa(l, campo, rampa, cortes, dither = 0.02) {
+    const n = rampa.length;
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const b = ((x + 2 * y) % 4 === 0 ? dither : -dither * 0.7);
+            const v = campo(x, y) + b;
+            let k = 0;
+            while (k < cortes.length && v > cortes[k]) {
+                k++;
+            }
+            l.px(x, y, rampa[Math.min(k, n - 1)]);
+        }
+    }
+}
+
+/** Normaliza un campo de ruido periódico a media y desviación fijas (tono estable entre variantes). */
+function normalizarRuido(fn, mediaObj = 0.5, desvObj = 0.14) {
+    const vals = new Float32Array(T * T);
+    let suma = 0, suma2 = 0;
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const v = fn(x, y);
+            vals[y * T + x] = v;
+            suma += v;
+            suma2 += v * v;
+        }
+    }
+    const n = T * T;
+    const media = suma / n;
+    const desv = Math.sqrt(Math.max(1e-6, suma2 / n - media * media));
+    return (x, y) => mediaObj + ((vals[y * T + x] - media) * (desvObj / desv));
+}
+
+function sueloCueva(variante) {
+    const seed = 5100 + variante * 59;
+    const l = new Lienzo(T, T);
+    const fbmA = ruidoFractal(seed, 3, 3);
+    const fbmB = ruidoPeriodico(seed + 7, 2);
+    const gr = grano(seed + 1);
+    const r = rng(seed + 3);
+    const campo = (x, y) => fbmA(x, y) * 0.7 + fbmB(x, y) * 0.3;
+    rellenarRampa(l, campo, ['piedra0', 'gris1', 'piedra1', 'tierra2', 'piedra2', 'piedra3'], [0.33, 0.45, 0.55, 0.64, 0.74], 0.034);
+    // vetas cálidas y sombras hondas
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const v = campo(x, y);
+            const umbral = (((x & 1) + 2 * (y & 1)) / 4);
+            if (v > 0.62 && umbral < (v - 0.62) * 2.2) px(l, x, y, 'arena0');
+            if (v < 0.4 && umbral < (0.4 - v) * 2.4) px(l, x, y, 'piedra0');
+            const g = gr(x + 13, y + 5);
+            if (g > 0.972) px(l, x, y, 'piedra3');
+            else if (g < 0.028) px(l, x, y, 'piedra0');
+        }
+    }
+    // Grietas quebradizas
+    for (let i = 0; i < 2; i++) {
+        let x = Math.floor(r() * T), y = Math.floor(r() * T);
+        const largo = 12 + Math.floor(r() * 10);
+        let dx = r() > 0.5 ? 1 : -1;
+        for (let k = 0; k < largo; k++) {
+            px(l, x, y, 'gris0');
+            px(l, x, y + 1, 'piedra0');
+            if (k % 3 === 0) px(l, x, y - 1, 'piedra3');
+            x += dx;
+            if (r() > 0.6) y += r() > 0.5 ? 1 : -1;
+            if (r() > 0.8) dx = -dx;
+        }
+    }
+    // Guijarros con brillo arriba-izquierda
+    for (let i = 0; i < 6; i++) {
+        const c = new Lienzo(9, 9);
+        const a = 3 + (i % 2);
+        c.rect(3, 4, a + 1, 2, 'piedra2');
+        c.px(3, 3, 'piedra3'); c.px(4, 3, 'gris3'); c.px(5, 3, 'piedra3');
+        c.px(3 + a, 5, 'gris0'); c.px(4 + (i % 2), 6, 'piedra0'); c.px(3, 5, 'gris1');
+        if (i % 3 === 0) c.px(3, 3, 'piedra4');
+        sello(l, c, Math.floor(r() * T), Math.floor(r() * T));
+    }
+    // Raicillas que se cuelan entre las piedras
+    for (let i = 0; i < 2; i++) {
+        const c = new Lienzo(17, 13);
+        const x0 = 3 + Math.floor(r() * 3), y0 = 3;
+        for (let k = 0; k < 11; k++) {
+            const xx = Math.round(x0 + k * 0.9 + Math.sin(k * 0.9 + i) * 1.6);
+            const yy = Math.round(y0 + k * 0.55 + Math.cos(k * 0.8) * 1.1);
+            c.px(xx, yy, 'tierra2');
+            c.px(xx, yy + 1, 'tierra0');
+            if (k % 4 === 1) c.px(xx + 1, yy - 1, 'arena1');
+            if (k % 5 === 3) c.px(xx, yy + 2, 'tierra1');
+        }
+        sello(l, c, Math.floor(r() * T), Math.floor(r() * T));
+    }
+    // Liquen pálido escaso
+    for (let i = 0; i < 3; i++) {
+        const x = Math.floor(r() * T), y = Math.floor(r() * T);
+        px(l, x, y, 'hoja2'); px(l, x + 1, y, 'hoja3'); px(l, x, y + 1, 'piedra3');
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
+// ROCA DE CUEVA (2 variantes): roca oscura impasable con bloques y grietas
+// ---------------------------------------------------------------------------
+
+function rocaCueva(variante) {
+    const seed = 5200 + variante * 67;
+    const l = new Lienzo(T, T);
+    const fbm = ruidoFractal(seed, 3, 3);
+    const gr = grano(seed + 1);
+    const r = rng(seed + 3);
+    // Fondo de roca oscura (las grietas entre las lajas)
+    rellenarRampa(l, fbm, ['tinta', 'gris0', 'piedra0', 'gris0', 'piedra1'], [0.32, 0.46, 0.6, 0.74], 0.03);
+    // Grandes lajas angulosas que cubren casi todo
+    for (let i = 0; i < 7; i++) {
+        const c = new Lienzo(46, 42);
+        const w = 24 + Math.floor(r() * 10), h = 19 + Math.floor(r() * 9);
+        const x0 = 9 + Math.floor(r() * 2), y0 = 10 + Math.floor(r() * 2);
+        const p = () => Math.floor((r() - 0.5) * 5);
+        const pts = [
+            [x0 + 4 + p(), y0 + p()], [x0 + w - 6 + p(), y0 + p()], [x0 + w + p(), y0 + 5 + p()],
+            [x0 + w + p(), y0 + h - 5 + p()], [x0 + w - 5 + p(), y0 + h + p()], [x0 + 5 + p(), y0 + h + p()],
+            [x0 + p(), y0 + h - 5 + p()], [x0 + p(), y0 + 5 + p()]
+        ];
+        c.poligono(pts, 'crema');
+        c.volumen(['tinta', 'piedra0', 'gris0', 'gris1', 'piedra1', 'gris1'], { radio: 8, dither: 0.42, sesgo: 0.05 });
+        // bisel: luz arriba-izquierda, sombra abajo-derecha
+        const copia = c.copia();
+        for (let y = 0; y < 42; y++) {
+            for (let x = 0; x < 46; x++) {
+                if (!copia.hay(x, y)) continue;
+                const luz = !copia.hay(x, y - 1) || !copia.hay(x - 1, y);
+                const sombra = !copia.hay(x, y + 1) || !copia.hay(x + 1, y);
+                if (luz && !sombra) c.px(x, y, (x + y) % 3 === 0 ? 'piedra2' : 'gris2');
+                else if (sombra && !luz) c.px(x, y, 'tinta');
+            }
+        }
+        // grieta interna ocasional
+        if (i % 2 === 0) {
+            let gx = x0 + 8 + Math.floor(r() * (w - 16)), gy = y0 + 4;
+            for (let k = 0; k < h - 8; k++) {
+                if (c.hay(gx, gy + k)) c.px(gx, gy + k, 'tinta');
+                if (k % 4 === 2) gx += r() > 0.5 ? 1 : -1;
+            }
+        }
+        sello(l, c, Math.floor(r() * T), Math.floor(r() * T));
+    }
+    // Motas de mineral
+    for (let i = 0; i < 8; i++) {
+        const x = Math.floor(r() * T), y = Math.floor(r() * T);
+        px(l, x, y, i % 3 === 0 ? 'piedra3' : 'piedra2');
+        if (i % 4 === 0) px(l, x, y, 'gris3');
+    }
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const g = gr(x + 17, y + 9);
+            if (g > 0.975) px(l, x, y, 'piedra1');
+            else if (g < 0.03) px(l, x, y, 'tinta');
+        }
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
+// ARENA DE FONDO MARINO (2 variantes): arena húmeda con tinte teal, conchitas
+// ---------------------------------------------------------------------------
+
+function arenaFondoMarino(variante) {
+    const seed = 5300 + variante * 47;
+    const l = new Lienzo(T, T);
+    const fbm = normalizarRuido(ruidoFractal(seed, 3, 3), 0.5, 0.14);
+    const fbmT = normalizarRuido(ruidoPeriodico(seed + 9, 2), 0.5, 0.16);
+    const gr = grano(seed + 1);
+    const r = rng(seed + 3);
+    rellenarRampa(l, fbm, ['agua2', 'arena0', 'arena1', 'arena2'], [0.35, 0.5, 0.66], 0.034);
+    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const t = fbmT(x, y);
+            const umbral = (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+            const c = l.colorEn(x, y);
+            if (!c) continue;
+            // Velo teal del agua sobre la arena húmeda (dither ordenado)
+            const d = Math.min(1, Math.max(0, (t - 0.38) * 3.0));
+            if (umbral < d * 0.62) {
+                l.px(x, y, c[0] > 0xd0 ? 'agua3' : (c[0] > 0xa0 ? 'agua2' : 'agua1'));
+            } else if (t < 0.34) {
+                const e = Math.min(1, (0.34 - t) * 3.0);
+                if (umbral < e * 0.4) l.px(x, y, c[0] > 0xb0 ? 'arena0' : 'agua2');
+            }
+            const g = gr(x + 11, y + 19);
+            if (g > 0.97) px(l, x, y, 'agua4');
+            else if (g < 0.03) px(l, x, y, 'agua1');
+            else if (g > 0.94 && (x + 2 * y) % 5 === 0) px(l, x, y, 'arena2');
+        }
+    }
+    // Ondas suaves de arena
+    for (let i = 0; i < 3; i++) {
+        const base = 8 + i * 21 + r() * 5;
+        const fase = r() * T;
+        const x0 = Math.floor(r() * T), x1 = x0 + 26 + Math.floor(r() * 16);
+        for (let x = x0; x <= x1; x++) {
+            const u = (x - x0) / (x1 - x0);
+            const env = Math.sin(Math.PI * u);
+            const y = Math.round(base + 2.0 * Math.sin(((x + fase) / 24) * Math.PI * 2) * env);
+            if (env > 0.35) {
+                px(l, x, y, 'agua3');
+                if (env > 0.65) px(l, x, y - 1, 'arena2');
+            }
+        }
+    }
+    // Conchitas y guijarros
+    for (let i = 0; i < 3; i++) {
+        const c = new Lienzo(9, 9);
+        if (i % 2 === 0) {
+            c.px(4, 3, 'crema'); c.px(3, 4, 'crema'); c.px(5, 4, 'crema'); c.px(4, 4, 'rosa');
+            c.px(3, 5, 'piel2'); c.px(5, 5, 'arena1'); c.px(4, 5, 'arena1'); c.px(4, 6, 'agua2');
+        } else {
+            c.rect(3, 4, 4, 2, 'gris2');
+            c.px(3, 4, 'gris4'); c.px(4, 4, 'gris3'); c.px(6, 5, 'gris0'); c.px(4, 6, 'agua1');
+        }
+        sello(l, c, Math.floor(r() * T), Math.floor(r() * T));
+    }
+    for (const [x, y] of [[14, 16], [40, 34], [52, 52]]) {
+        px(l, x, y, 'agua4'); px(l, x + 1, y, 'crema');
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
+// MUSGO DE MAREA (2 variantes): algas y musgo teal oscuro bajo el agua
+// ---------------------------------------------------------------------------
+
+function musgoMarea(variante) {
+    const seed = 5400 + variante * 53;
+    const l = new Lienzo(T, T);
+    const fbm = ruidoFractal(seed, 3, 3);
+    const fbmL = ruidoFractal(seed + 13, 2, 2);
+    const gr = grano(seed + 1);
+    const r = rng(seed + 3);
+    const campo = (x, y) => fbm(x, y) * 0.62 + fbmL(x, y) * 0.38;
+    rellenarRampa(l, campo, ['agua1', 'hoja0', 'jade0', 'hoja1', 'jade1'], [0.36, 0.47, 0.58, 0.7], 0.036);
+    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const v = campo(x, y);
+            const umbral = (bayer[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+            const c = l.colorEn(x, y);
+            if (!c) continue;
+            // claros de alga viva
+            if (v > 0.64) {
+                const d = Math.min(1, (v - 0.64) * 3.6);
+                if (umbral < d * 0.5) {
+                    l.px(x, y, c[1] > 0x60 ? 'jade1' : 'hoja2');
+                }
+                if (v > 0.78 && umbral < (v - 0.78) * 2.4) l.px(x, y, 'hoja3');
+            }
+            // hondonadas azul profundo
+            if (v < 0.36) {
+                const d = Math.min(1, (0.36 - v) * 3.8);
+                if (umbral < d * 0.55) l.px(x, y, 'agua0');
+            }
+            const g = gr(x + 9, y + 21);
+            if (g > 0.972) px(l, x, y, 'jade1');
+            else if (g < 0.028) px(l, x, y, 'agua0');
+        }
+    }
+    // Cáusticas de agua: arcos tenues azul claro
+    for (let i = 0; i < 5; i++) {
+        const cx = Math.floor(r() * T), cy = Math.floor(r() * T);
+        const largo = 5 + Math.floor(r() * 5);
+        for (let k = -largo; k <= largo; k++) {
+            const y = cy + Math.round((k * k) / (largo * 1.8));
+            if (Math.abs(k) < largo - 1) px(l, cx + k, y, 'agua2');
+            if (Math.abs(k) < largo - 2) px(l, cx + k, y - 1, 'agua3');
+        }
+    }
+    // Matitas de alga
+    for (let i = 0; i < 6; i++) {
+        const c = new Lienzo(9, 9);
+        c.px(4, 5, 'hoja0'); c.px(4, 4, 'jade0'); c.px(4, 3, 'jade1'); c.px(5, 3, 'hoja2');
+        c.px(3, 5, 'jade0'); c.px(5, 5, 'hoja1'); c.px(3, 4, 'hoja1'); c.px(5, 6, 'agua0');
+        if (i % 2 === 0) c.px(4, 2, 'hoja3');
+        sello(l, c, Math.floor(r() * T), Math.floor(r() * T));
+    }
+    for (let i = 0; i < 4; i++) {
+        px(l, Math.floor(r() * T), Math.floor(r() * T), 'agua4');
+        px(l, Math.floor(r() * T), Math.floor(r() * T), 'jade1');
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
+// TARIMA DE MADERA (2 variantes): tablones / bambú desgastados
+// ---------------------------------------------------------------------------
+
+function tablonesCanopia(variante) {
+    const seed = 5500 + variante * 41;
+    const l = new Lienzo(T, T);
+    const gr = grano(seed + 1);
+    const r = rng(seed + 3);
+    // 4 tablones horizontales de 14 px + junta de 2 px (y=0..1, 16..17, 32..33, 48..49)
+    const tonos = [
+        ['tierra1', 'tierra2', 'arena1', 'arena2'],
+        ['tierra1', 'tierra1', 'tierra2', 'arena1'],
+        ['tierra0', 'tierra1', 'tierra2', 'arena1'],
+        ['tierra1', 'tierra2', 'tierra2', 'arena2']
+    ];
+    const juntas = variante === 0 ? [18, 44, 8, 30] : [38, 12, 52, 22];
+    for (let fila = 0; fila < 4; fila++) {
+        const y0 = fila * 16 + 2;
+        const y1 = fila * 16 + 15;
+        for (let y = y0; y <= y1; y++) {
+            for (let x = 0; x < T; x++) {
+                // espacio de junta vertical en el tablón
+                let esJunta = Math.abs(x - juntas[fila]) <= 0;
+                if (variante === 1 && fila === 2) {
+                    esJunta = esJunta || Math.abs(x - ((juntas[fila] + 24) % T)) <= 0;
+                }
+                let col = tonos[fila][1];
+                const veta = Math.sin((x + fila * 13) * 0.33 + y * 1.1);
+                if (veta > 0.55) col = tonos[fila][2];
+                else if (veta < -0.6) col = tonos[fila][0];
+                // tablón grisáceo desgastado
+                if (variante === 1 && fila === 2) {
+                    col = veta > 0.4 ? 'gris2' : veta < -0.5 ? 'gris1' : 'gris1';
+                    if (veta > 0.1 && veta < 0.55) col = 'gris2';
+                }
+                // sombra en el borde inferior, luz arriba
+                if (y === y1) col = 'tierra0';
+                else if (y === y1 - 1) col = tonos[fila][0];
+                else if (y === y0) col = tonos[fila][3];
+                else if (y === y0 + 1 && (x + fila) % 3 !== 0) col = tonos[fila][2];
+                if (esJunta) col = y === y1 ? 'tierra0' : 'tierra0';
+                if (esJunta && y === y0) col = 'arena1';
+                l.px(x, y, col);
+            }
+        }
+        // juntas horizontales (fondo oscuro)
+        for (const y of [fila * 16, fila * 16 + 1]) {
+            for (let x = 0; x < T; x++) {
+                l.px(x, (y + T) % T, y % 16 === 0 ? (x % 4 === 0 ? 'tierra1' : 'tierra0') : 'tinta');
+            }
+        }
+        // clavos junto a las juntas
+        for (const [nx, ny] of [[juntas[fila] - 2, y0 + 2], [juntas[fila] + 2, y0 + 2], [juntas[fila] - 2, y1 - 2], [juntas[fila] + 2, y1 - 2]]) {
+            const xx = (nx + T) % T, yy = ny;
+            l.px(xx, yy, gr(xx, yy) > 0.5 ? 'gris2' : 'piedra2');
+            l.px(xx, yy + 1, 'tierra0');
+        }
+    }
+    // Vetas y grietas finas
+    for (let i = 0; i < 8; i++) {
+        const fila = Math.floor(r() * 4);
+        const x = Math.floor(r() * T);
+        const y = fila * 16 + 4 + Math.floor(r() * 8);
+        const largo = 4 + Math.floor(r() * 6);
+        for (let k = 0; k < largo; k++) {
+            const xx = (x + k) % T;
+            if (l.hay(xx, y)) l.px(xx, y, 'tierra1');
+        }
+    }
+    // Musgo en las juntas y esquinas (hoja2/3)
+    const musgo = [[6, 15], [7, 15], [33, 31], [34, 31], [52, 47], [12, 63], [13, 63]];
+    for (const [mx, my] of musgo) {
+        if (r() > 0.35) {
+            l.px(mx, my, 'hoja2');
+            l.px(mx + 1, my, 'hoja3');
+            l.px(mx, (my + 1) % T, 'hoja1');
+        }
+    }
+    if (variante === 1) {
+        // parche de reparación con tablón atravesado
+        for (let k = 0; k < 12; k++) {
+            l.px((26 + k) % T, 38 + (k % 2 === 0 ? 0 : 1), 'arena2');
+        }
+        l.px(26, 41, 'tierra0');
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
+// PUENTE DE CUERDA (1 variante): tablones sobre abismo y cuerdas laterales
+// ---------------------------------------------------------------------------
+
+function puenteCuerda() {
+    const l = new Lienzo(T, T);
+    const r = rng(5601);
+    // Fondo oscuro entre los tablones (abismo / agua profunda)
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            let col = 'agua0';
+            if (((x + 2 * y) % 4 === 0) && (x > 10 && x < 54)) col = 'hoja0';
+            if (x < 8 || x > 56) col = 'hoja0';
+            l.px(x, y, col);
+        }
+    }
+    // Cuerdas laterales gruesas (twist de dos cabos)
+    for (const x0 of [2, 54]) {
+        for (let y = 0; y < T; y++) {
+            for (let k = 0; k < 7; k++) {
+                const x = x0 + k;
+                const giro = ((y + k * 2) % 8);
+                let col = 'tierra1';
+                if (giro < 2) col = 'arena1';
+                else if (giro < 4) col = 'tierra2';
+                else if (giro < 6) col = 'tierra1';
+                else col = 'tierra0';
+                if (k === 0 || k === 6) col = giro < 3 ? 'arena2' : 'tierra0';
+                l.px(x, y, col);
+            }
+        }
+        // nudos gruesos cada 32 px
+        for (const ny of [8, 40]) {
+            for (let dy = -2; dy <= 2; dy++) {
+                for (let dx = -1; dx <= 7; dx++) {
+                    const x = x0 + dx, y = (ny + dy + T) % T;
+                    l.px(x, y, dy <= -1 ? 'arena1' : dy === 0 ? 'tierra2' : 'tierra0');
+                }
+            }
+            l.px(x0 + 3, (ny - 1 + T) % T, 'arena2');
+            l.px(x0 + 4, (ny - 1 + T) % T, 'arena2');
+            l.px(x0, (ny + 2 + T) % T, 'tinta');
+            l.px(x0 + 6, (ny + 2 + T) % T, 'tinta');
+        }
+    }
+    // Cuerda de amarre horizontal bajo los tablones (se ve en los huecos)
+    for (const y of [7, 18, 29, 40, 51, 62]) {
+        for (let x = 8; x <= 55; x++) {
+            l.px(x, y, l.hay(x, y) && (l.colorEn(x, y)[0] === 0x0c) ? 'tierra1' : 'tierra0');
+        }
+    }
+    // Tablones atravesados (6 slats, 5-6 px de alto, huecos de 4-5 px)
+    const slats = [[1, 5], [12, 5], [23, 5], [34, 5], [45, 5], [56, 6]];
+    const tonos = [['tierra0', 'tierra1', 'tierra2', 'arena1'], ['tierra0', 'tierra1', 'arena1', 'arena2'], ['tierra0', 'tierra1', 'tierra2', 'arena1']];
+    slats.forEach(([y0, h], i) => {
+        const t = tonos[i % 3];
+        const xa = 10 + (i % 2), xb = 52 - (i % 3);
+        for (let y = y0; y < y0 + h; y++) {
+            for (let x = xa; x <= xb; x++) {
+                let col = t[1];
+                const v = (x + i * 5 + (y - y0) * 2) % 11;
+                if (v === 0 || v === 4) col = t[2];
+                if (v === 7) col = t[0];
+                if (y === y0) col = t[3];
+                if (y === y0 + h - 1) col = t[0];
+                // extremos irregulares
+                if ((x === xa && i % 2 === 0) || (x === xb && i % 3 === 0)) col = t[0];
+                l.px(x, y, col);
+            }
+        }
+        // clavos en los extremos
+        for (const x of [xa + 2, xb - 2]) {
+            l.px(x, y0 + 2, 'gris3');
+            l.px(x, y0 + 3, 'piedra1');
+        }
+        // sombra bajo el tablón
+        for (let x = xa; x <= xb; x++) {
+            const yy = (y0 + h) % T;
+            if (l.hay(x, yy) && l.colorEn(x, yy)[0] === 0x0c) l.px(x, yy, 'tinta');
+        }
+    });
+    // Briznas de cuerda sueltas
+    for (const [x, y] of [[9, 10], [9, 11], [53, 30], [53, 31], [9, 43], [8, 54]]) {
+        if (l.hay(x, y)) l.px(x, y, 'arena1');
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
+// ROCA DE ACANTILADO (2 variantes): piedra clara cálida de losas elevadas
+// ---------------------------------------------------------------------------
+
+function rocaAcantilado(variante) {
+    const seed = 5700 + variante * 61;
+    const l = new Lienzo(T, T);
+    const fbm = ruidoFractal(seed, 3, 3);
+    const fbmW = ruidoPeriodico(seed + 9, 2);
+    const gr = grano(seed + 1);
+    const r = rng(seed + 3);
+    rellenarRampa(l, fbm, ['piedra1', 'piedra2', 'piedra3', 'piedra3', 'piedra4', 'crema'], [0.34, 0.46, 0.58, 0.7, 0.82], 0.024);
+    // Estratos: bandas horizontales suaves con luz y sombra
+    for (let i = 0; i < 4; i++) {
+        const y0 = 6 + i * 15 + (variante ? 4 : 0);
+        const fase = r() * T;
+        for (let x = 0; x < T; x++) {
+            const y = Math.round(y0 + 2.4 * Math.sin(((x + fase) / 32) * Math.PI * 2));
+            px(l, x, y, 'piedra1');
+            px(l, x, y + 1, 'piedra2');
+            if ((x + i) % 5 !== 0) px(l, x, y - 1, 'piedra4');
+        }
+    }
+    // Manchas arenosas cálidas
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const t = fbmW(x + 11, y + 17);
+            if (t > 0.6) {
+                const d = Math.min(1, (t - 0.6) * 4.6);
+                const umbral = ((x & 1) + 2 * (y & 1)) / 4;
+                if (umbral < d * 0.55) {
+                    const c = l.colorEn(x, y);
+                    if (c && c[0] > 0xa8) l.px(x, y, (x + y) & 1 ? 'arena2' : 'arena1');
+                }
+            }
+        }
+    }
+    // Grietas quebradizas
+    for (let i = 0; i < 2 + variante; i++) {
+        let x = Math.floor(r() * T), y = Math.floor(r() * T);
+        const largo = 12 + Math.floor(r() * 10);
+        let dx = r() > 0.5 ? 1 : -1;
+        for (let k = 0; k < largo; k++) {
+            px(l, x, y, 'piedra1');
+            px(l, x, y + 1, 'piedra0');
+            if (k % 3 === 1) px(l, x, y - 1, 'crema');
+            x += dx;
+            if (r() > 0.55) y += r() > 0.5 ? 1 : -1;
+            if (r() > 0.82) dx = -dx;
+        }
+    }
+    // Desconchones y motas
+    for (let i = 0; i < 10; i++) {
+        const x = Math.floor(r() * T), y = Math.floor(r() * T);
+        px(l, x, y, i % 2 === 0 ? 'crema' : 'piedra2');
+        if (i % 3 === 0) px(l, x + 1, y, 'piedra3');
+    }
+    // Grano
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const g = gr(x + 29, y + 7);
+            if (g > 0.975) px(l, x, y, 'crema');
+            else if (g < 0.03) px(l, x, y, 'piedra1');
+        }
+    }
+    // Musgo ralo en las grietas
+    for (const [x, y] of [[12, 22], [13, 22], [13, 23], [44, 40], [45, 40], [45, 41], [30, 54], [31, 55]]) {
+        px(l, x + (variante ? 7 : 0), y + (variante ? 3 : 0), 'hoja2');
+        px(l, x + 1 + (variante ? 7 : 0), y + (variante ? 3 : 0), 'hoja3');
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
 // API del módulo
 // ---------------------------------------------------------------------------
 
@@ -817,5 +1363,12 @@ export const SUELOS = {
     losaTemplo,
     musgoJungla,
     sabana,
-    bosqueAmbar
+    bosqueAmbar,
+    sueloCueva,
+    rocaCueva,
+    arenaFondoMarino,
+    musgoMarea,
+    tablonesCanopia,
+    puenteCuerda,
+    rocaAcantilado
 };

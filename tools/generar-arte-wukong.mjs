@@ -5,8 +5,8 @@
  *     node tools/generar-arte-wukong.mjs --vistas   # además deja vistas previas en .tmp-preview/
  *
  * Escribe:
- *   data/arte-hd/suelos.png              384x256  (6x4 celdas de 64x64): suelos de la isla.
- *   data/arte-hd/objetos.png             512x512  (4x4 celdas de 128x128): 13 objetos y lugares.
+ *   data/arte-hd/suelos.png              384x448  (6x7 celdas de 64x64): suelos de la isla.
+ *   data/arte-hd/objetos.png             512x896  (4x7 celdas de 128x128): 19 objetos y lugares.
  *   data/arte-hd/inventario.png          256x256  (4x4 celdas de 64x64): 15 iconos.
  *   data/arte-hd/personajes/*.png        384x512  (3 fotogramas x 4 direcciones de 128x128):
  *       Wukong (500), tres PNJ mono (501-503), serpiente (510), escorpión (511), araña (512),
@@ -25,6 +25,7 @@ import { Lienzo, PALETA, NOMBRES_PALETA } from './arte-wukong/lienzo.mjs';
 import { SUELOS } from './arte-wukong/suelos.mjs';
 import { OBJETOS } from './arte-wukong/objetos.mjs';
 import { ESTRUCTURAS } from './arte-wukong/estructuras.mjs';
+import { VERTICAL } from './arte-wukong/vertical.mjs';
 import { INVENTARIO, favicon } from './arte-wukong/inventario.mjs';
 import { EQUIPO } from './arte-wukong/equipo.mjs';
 import { hojaWukong } from './arte-wukong/wukong.mjs';
@@ -39,12 +40,12 @@ const VISTAS = path.join(RAIZ, '.tmp-preview');
 const CON_VISTAS = process.argv.includes('--vistas');
 
 // ---------------------------------------------------------------------------
-// 1) Suelos (celdas de 64x64; hoja de 6x4 = 384x256)
+// 1) Suelos (celdas de 64x64; hoja de 6x7 = 384x448)
 // ---------------------------------------------------------------------------
 
 const CELDA_SUELO = 64;
 const COLS_SUELO = 6;
-const FILAS_SUELO = 4;
+const FILAS_SUELO = 7;
 
 function construirSuelos() {
     const hoja = new Lienzo(COLS_SUELO * CELDA_SUELO, FILAS_SUELO * CELDA_SUELO);
@@ -126,6 +127,50 @@ function construirSuelos() {
         xml: { isGround: 1, groundSpeed: 150 }
     }, ambar, [[3, 4], [3, 5]]);
 
+    // Filas 4-6: isla vertical (cueva, fondo marino, canopia y acantilado).
+    const cueva = [0, 1].map((v) => SUELOS.sueloCueva(v));
+    anotar({
+        id: 40010, nombre: 'cave floor', articulo: '',
+        flags: { ground: { speed: 170 }, fullGround: true, minimap: 86 },
+        xml: { isGround: 1, groundSpeed: 170 }
+    }, cueva, [[4, 0], [4, 1]]);
+    const rocaCueva = [0, 1].map((v) => SUELOS.rocaCueva(v));
+    anotar({
+        id: 40011, nombre: 'cave rock', articulo: '',
+        flags: { ground: { speed: 200 }, fullGround: true, minimap: 86, notWalkable: true },
+        xml: { isGround: 1, groundSpeed: 200, blocksSolid: 1 }
+    }, rocaCueva, [[4, 2], [4, 3]]);
+    const fondoMarino = [0, 1].map((v) => SUELOS.arenaFondoMarino(v));
+    anotar({
+        id: 40012, nombre: 'seabed sand', articulo: '',
+        flags: { ground: { speed: 180 }, fullGround: true, minimap: 43 },
+        xml: { isGround: 1, groundSpeed: 180 }
+    }, fondoMarino, [[4, 4], [4, 5]]);
+    const musgoMarea = [0, 1].map((v) => SUELOS.musgoMarea(v));
+    anotar({
+        id: 40013, nombre: 'tide moss', articulo: '',
+        flags: { ground: { speed: 160 }, fullGround: true, minimap: 28 },
+        xml: { isGround: 1, groundSpeed: 160 }
+    }, musgoMarea, [[5, 0], [5, 1]]);
+    const tablones = [0, 1].map((v) => SUELOS.tablonesCanopia(v));
+    anotar({
+        id: 40014, nombre: 'canopy planks', articulo: '',
+        flags: { ground: { speed: 140 }, fullGround: true, minimap: 29 },
+        xml: { isGround: 1, groundSpeed: 140 }
+    }, tablones, [[5, 2], [5, 3]]);
+    const puente = [SUELOS.puenteCuerda()];
+    anotar({
+        id: 40015, nombre: 'rope bridge', articulo: '',
+        flags: { ground: { speed: 130 }, fullGround: true, minimap: 29 },
+        xml: { isGround: 1, groundSpeed: 130 }
+    }, puente, [[6, 0]]);
+    const acantilado = [0, 1].map((v) => SUELOS.rocaAcantilado(v));
+    anotar({
+        id: 40016, nombre: 'cliff rock', articulo: '',
+        flags: { ground: { speed: 200 }, fullGround: true, minimap: 86, notWalkable: true },
+        xml: { isGround: 1, groundSpeed: 200, blocksSolid: 1 }
+    }, acantilado, [[5, 4], [5, 5]]);
+
     return {
         hoja,
         piezas,
@@ -138,18 +183,25 @@ function construirSuelos() {
             losa: [[1, 4], [1, 5]],
             musgo: [[3, 0], [3, 1]],
             sabana: [[3, 2], [3, 3]],
-            ambar: [[3, 4], [3, 5]]
+            ambar: [[3, 4], [3, 5]],
+            cueva: [[4, 0], [4, 1]],
+            rocaCueva: [[4, 2], [4, 3]],
+            fondoMarino: [[4, 4], [4, 5]],
+            musgoMarea: [[5, 0], [5, 1]],
+            tablones: [[5, 2], [5, 3]],
+            acantilado: [[5, 4], [5, 5]],
+            puente: [[6, 0]]
         }
     };
 }
 
 // ---------------------------------------------------------------------------
-// 2) Objetos y lugares (celdas de 128x128; hoja de 4x4 = 512x512)
+// 2) Objetos y lugares (celdas de 128x128; hoja de 4x7 = 512x896)
 // ---------------------------------------------------------------------------
 
 const CELDA_OBJ = 128;
 const COLS_OBJ = 4;
-const FILAS_OBJ = 4;
+const FILAS_OBJ = 7;
 
 function construirObjetos() {
     const hoja = new Lienzo(COLS_OBJ * CELDA_OBJ, FILAS_OBJ * CELDA_OBJ);
@@ -157,6 +209,12 @@ function construirObjetos() {
     const anotar = (id, nombre, articulo, fila, col, img, flags, xml) => {
         hoja.poner(img, col * CELDA_OBJ, fila * CELDA_OBJ);
         piezas.push({ id, nombre, articulo, celdas: [[fila, col]], flags, xml });
+    };
+    const anotarCeldas = (id, nombre, articulo, celdas, imgs, flags, xml, como) => {
+        imgs.forEach((img, k) => hoja.poner(img, celdas[k][1] * CELDA_OBJ, celdas[k][0] * CELDA_OBJ));
+        const pieza = { id, nombre, articulo, celdas, flags, xml };
+        if (como) pieza.como = como;
+        piezas.push(pieza);
     };
     const bloquea = { notWalkable: true, blockProjectile: true };
     anotar(40101, 'palm tree', 'a', 0, 0, OBJETOS.palma(),
@@ -185,6 +243,20 @@ function construirObjetos() {
         { ...bloquea, minimap: 86 }, { blocksSolid: 1, blocksProjectile: 1 });
     anotar(40113, 'pasture arch', 'a', 3, 1, ESTRUCTURAS.arcoPrado(),
         { ...bloquea, minimap: 29 }, { blocksSolid: 1, blocksProjectile: 1 });
+    // Filas 4-6: isla vertical (acantilado, pasos, enredadera, poza de marea, hongos y coral).
+    anotar(40114, 'cliff outcrop', 'a', 4, 0, VERTICAL.crestaAcantilado(),
+        { notWalkable: true, blockProjectile: true, minimap: 86 }, { blocksSolid: 1, blocksProjectile: 1 });
+    anotar(40115, 'stone steps', '', 4, 1, VERTICAL.escaleraPiedra(), {}, {});
+    anotar(40116, 'climbing vine', 'a', 4, 2, VERTICAL.enredadera(),
+        { forceUse: true }, { useable: 1 });
+    const pozaCeldas = [[5, 0], [5, 1], [5, 2], [5, 3]];
+    const pozaImgs = [0, 1, 2, 3].map((f) => VERTICAL.pozaMarea(f));
+    anotarCeldas(40117, 'tidal pool', 'a', pozaCeldas, pozaImgs,
+        { animateAlways: true, minimap: 52 }, {}, 'fotogramas');
+    anotar(40118, 'glowing mushroom', 'a', 4, 3, VERTICAL.hongosLuminosos(),
+        { light: { level: 4, color: 215 }, minimap: 29 }, {});
+    anotar(40119, 'coral spire', 'a', 6, 0, VERTICAL.coralSpire(),
+        { notWalkable: true, minimap: 52 }, { blocksSolid: 1 });
     return { hoja, piezas, celdas: piezas.map((p) => p.celdas[0]) };
 }
 
@@ -370,6 +442,13 @@ function vistasPrevias(suelos, objetos, inventario, personajes, fav) {
         cs.musgo.forEach(([f, c]) => bloques.push(['musgo', suelo(f, c)]));
         cs.sabana.forEach(([f, c]) => bloques.push(['sabana', suelo(f, c)]));
         cs.ambar.forEach(([f, c]) => bloques.push(['ambar', suelo(f, c)]));
+        cs.cueva.forEach(([f, c]) => bloques.push(['cueva', suelo(f, c)]));
+        cs.rocaCueva.forEach(([f, c]) => bloques.push(['rocaCueva', suelo(f, c)]));
+        cs.fondoMarino.forEach(([f, c]) => bloques.push(['fondoMarino', suelo(f, c)]));
+        cs.musgoMarea.forEach(([f, c]) => bloques.push(['musgoMarea', suelo(f, c)]));
+        cs.tablones.forEach(([f, c]) => bloques.push(['tablones', suelo(f, c)]));
+        cs.puente.forEach(([f, c]) => bloques.push(['puente', suelo(f, c)]));
+        cs.acantilado.forEach(([f, c]) => bloques.push(['acantilado', suelo(f, c)]));
         const cols = 6, filas = Math.ceil(bloques.length / cols);
         const out = new Lienzo(cols * 132 + 4, filas * 132 + 4);
         out.rect(0, 0, out.w, out.h, 'tinta');
@@ -387,10 +466,12 @@ function vistasPrevias(suelos, objetos, inventario, personajes, fav) {
             roca: suelo(...cs.pasto[1]), floresSilvestres: suelo(...cs.pasto[1]), pilar: suelo(...cs.losa[0]),
             cartel: suelo(...cs.camino[0]), cabana: suelo(...cs.pasto[2]), hoguera: suelo(...cs.pasto[3]),
             santuarioNaga: suelo(...cs.arena[1]), nidoTelarana: suelo(...cs.musgo[0]), guaridaBestia: suelo(...cs.ambar[0]),
-            arcoPrado: suelo(...cs.florido[0])
+            arcoPrado: suelo(...cs.florido[0]),
+            cresta: suelo(...cs.acantilado[0]), escalera: suelo(...cs.cueva[0]), enredadera: suelo(...cs.musgo[0]),
+            pozaMarea: suelo(...cs.fondoMarino[0]), hongos: suelo(...cs.cueva[1]), coral: suelo(...cs.fondoMarino[1])
         };
-        const nombres = ['palma', 'bananero', 'arbusto', 'roca', 'floresSilvestres', 'pilar', 'cartel', 'cabana', 'hoguera', 'santuarioNaga', 'nidoTelarana', 'guaridaBestia', 'arcoPrado'];
-        const out = new Lienzo(4 * 128, 4 * 128);
+        const nombres = ['palma', 'bananero', 'arbusto', 'roca', 'floresSilvestres', 'pilar', 'cartel', 'cabana', 'hoguera', 'santuarioNaga', 'nidoTelarana', 'guaridaBestia', 'arcoPrado', 'cresta', 'escalera', 'enredadera', 'pozaMarea', 'hongos', 'coral'];
+        const out = new Lienzo(4 * 128, 5 * 128);
         nombres.forEach((n, k) => {
             const def = objetos.piezas[k];
             const [fila, col] = def.celdas[0];
@@ -494,6 +575,132 @@ function vistasPrevias(suelos, objetos, inventario, personajes, fav) {
             escena.poner(a.img, a.x, a.y);
         }
         guardar(escena, 'vista-escena.png', Z);
+    }
+
+    // Escena vertical (día 6): cinco paneles de 8x5 casillas con los suelos y lugares nuevos.
+    {
+        const PW = 8, PH = 5;
+        const imgProp = (id) => {
+            const def = objetos.piezas.find((p) => p.id === id);
+            const [f, c] = def.celdas[0];
+            return objetos.hoja.recortar(c * 128, f * 128, 128, 128);
+        };
+        const imgChar = (clave, dir, frame) => {
+            const p = personajes.find((q) => q.clave === clave);
+            return p.datos.hoja.recortar(frame * 128, dir * 128, 128, 128);
+        };
+        const componerPanel = (mapa, paleta, props, actores) => {
+            const panel = new Lienzo(PW * 64, PH * 64);
+            for (let y = 0; y < PH; y++) {
+                const fila = mapa[y].split(' ').filter(Boolean);
+                for (let x = 0; x < PW; x++) {
+                    const lista = cs[paleta[fila[x]]];
+                    const variedad = ((x * 37 + y * 91 + x * y * 17 + 11) % 97) % lista.length;
+                    const [f, c] = lista[variedad];
+                    panel.poner(suelo(f, c), x * 64, y * 64);
+                }
+            }
+            const listaActores = [];
+            props.forEach(([id, tx, ty, orden]) => listaActores.push({
+                img: imgProp(id), x: tx * 64 - 64, y: ty * 64 - 64, ty, orden: orden || 0
+            }));
+            actores.forEach(([clave, dir, frame, tx, ty]) => listaActores.push({
+                img: imgChar(clave, dir, frame), x: tx * 64 - 64, y: ty * 64 - 64, ty, orden: 1
+            }));
+            listaActores.sort((a, b) => (a.ty - b.ty) || (a.orden - b.orden));
+            for (const a of listaActores) panel.poner(a.img, a.x, a.y);
+            return panel;
+        };
+        // 1) Aldea elevada sobre el acantilado (roca de acantilado, cresta, escalera, cabaña, hoguera, arco).
+        const p1 = componerPanel([
+            'C C C C C C C C',
+            'C C C C C C C C',
+            'C C C C C C C C',
+            'C C C C P P P P',
+            'P P P P P P P P'
+        ], { C: 'acantilado', P: 'pasto' }, [
+            [40114, 7, 2],
+            [40108, 2, 2],
+            [40115, 4, 3],
+            [40113, 2, 4],
+            [40109, 6, 3]
+        ], [
+            ['wukong', 2, 0, 3, 4],
+            ['elder', 2, 0, 3, 2],
+            ['village', 2, 0, 6, 4]
+        ]);
+        // 2) Pasarela de la canopia y puente de cuerda sobre el musgo.
+        const p2 = componerPanel([
+            'P P P P P P P P',
+            'P P P P P P P P',
+            'J J J B J J J J',
+            'J J J B J J J J',
+            'P P P P P P P P'
+        ], { P: 'tablones', B: 'puente', J: 'musgo' }, [
+            [40101, 1, 1],
+            [40102, 6, 1],
+            [40107, 3, 4],
+            [40103, 5, 4]
+        ], [
+            ['scout', 3, 0, 3, 3],
+            ['village', 2, 0, 4, 4]
+        ]);
+        // 3) Cueva: suelo y roca de cueva con racimos de hongos luminosos.
+        const p3 = componerPanel([
+            'R R R R R R R R',
+            'R F F F F F F R',
+            'R F R F F F F R',
+            'R F F F F R F R',
+            'R R R F F R R R'
+        ], { R: 'rocaCueva', F: 'cueva' }, [
+            [40118, 3, 2],
+            [40118, 6, 3],
+            [40118, 4, 4],
+            [40104, 5, 2]
+        ], [
+            ['wukong', 2, 0, 4, 3]
+        ]);
+        // 4) Fondo marino: arena, musgo de marea, surtidores de coral y poza de marea.
+        const p4 = componerPanel([
+            'S S S S S S S S',
+            'S S M M S S S S',
+            'S M M M M S S S',
+            'S S M M S S S S',
+            'S S S S S S S S'
+        ], { S: 'fondoMarino', M: 'musgoMarea' }, [
+            [40119, 1, 2],
+            [40119, 6, 1],
+            [40117, 5, 3]
+        ], [
+            ['naga', 2, 0, 4, 2],
+            ['cangrejo', 2, 0, 2, 4]
+        ]);
+        // 5) Desnivel vertical: acantilado, escalera, enredadera, poza de marea y coral.
+        const p5 = componerPanel([
+            'C C C C C C C C',
+            'C C C C C C C C',
+            'C C C C C C C C',
+            'S S S S M M S S',
+            'S S M M M M S S'
+        ], { C: 'acantilado', S: 'fondoMarino', M: 'musgoMarea' }, [
+            [40114, 7, 1],
+            [40115, 4, 2],
+            [40116, 2, 3],
+            [40117, 5, 4],
+            [40119, 1, 4]
+        ], [
+            ['wukong', 2, 0, 5, 3],
+            ['cangrejo', 2, 0, 6, 4]
+        ]);
+        const paneles = [p1, p2, p3, p4, p5];
+        const out = new Lienzo(2 * (PW * 64 + 4) + 4, 3 * (PH * 64 + 4) + 4);
+        out.rect(0, 0, out.w, out.h, 'tinta');
+        paneles.forEach((p, k) => {
+            const x = 4 + (k % 2) * (PW * 64 + 4);
+            const y = 4 + Math.floor(k / 2) * (PH * 64 + 4);
+            out.poner(p, x, y);
+        });
+        guardar(out, 'vista-showcase.png', 2);
     }
 }
 

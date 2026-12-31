@@ -53,6 +53,43 @@
     "isGround": true
    }
   },
+  "40010": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40011": {
+   "banderas": {
+    "isGround": true,
+    "blocksSolid": true
+   }
+  },
+  "40012": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40013": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40014": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40015": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40016": {
+   "banderas": {
+    "isGround": true,
+    "blocksSolid": true
+   }
+  },
   "40101": {
    "banderas": {
     "blocksSolid": true,
@@ -122,6 +159,22 @@
    "banderas": {
     "blocksSolid": true,
     "blocksProjectile": true
+   }
+  },
+  "40114": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40116": {
+   "banderas": {
+    "useable": true
+   }
+  },
+  "40119": {
+   "banderas": {
+    "blocksSolid": true
    }
   },
   "40201": {

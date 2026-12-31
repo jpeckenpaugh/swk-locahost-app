@@ -82,7 +82,7 @@ module.exports = {
         {
             words: ['north', 'north beach', 'beach', 'shore', 'sea', 'coast'],
             say: (npc) => {
-                npc.say('North leads to the beach. Watch for nagas near the surf and crabs scuttling over the sand. Bring a good shield and do not rush them.');
+                npc.say('North leads to the beach. Watch for nagas near the surf and crabs scuttling over the sand. Near the naga shrine, a tidal pool drops into the Tide Grotto; bring a good shield and do not rush them.');
             }
         },
         {
@@ -94,19 +94,19 @@ module.exports = {
         {
             words: ['east', 'east meadow', 'meadow', 'pigs', 'pig', 'bulls', 'bull'],
             say: (npc) => {
-                npc.say('East is the friendly meadow. Pigs snuffle about and bulls graze in peace. You will not need your staff there, and they will not bother you.');
+                npc.say('East is the friendly meadow. Pigs snuffle about and bulls graze in peace. You will not need your staff there, and above the trees the Canopy Walk keeps watch over the canopy.');
             }
         },
         {
             words: ['west', 'west woods', 'lions', 'lion', 'bears', 'bear'],
             say: (npc) => {
-                npc.say('West is where the lions and bears live. Big, calm creatures — do not poke them and they will let you pass. I would not try to sell them anything.');
+                npc.say('West is where the lions and bears live. Big, calm creatures — do not poke them and they will let you pass. Higher up are the Lion Savanna and Lion Peak, and beneath the cliffs lie the bear caves: Bear Den, Bear Hollow and the Deep Den.');
             }
         },
         {
             words: ['regions', 'region', 'directions', 'direction', 'map', 'where', 'island', 'around', 'paths', 'way'],
             say: (npc) => {
-                npc.say('Four ways from the temple: north to the beach for nagas and crabs, south to the dangerous ground for snakes, scorpions and spiders, east to the friendly meadow for pigs and bulls, and west to the wood of lions and bears.');
+                npc.say('From the elevated village above the Village Cliffs: north is the beach for nagas and crabs, with the Tide Grotto and Sunken Reef below; south is the dangerous ground for snakes, scorpions and spiders; east is the friendly meadow for pigs and bulls, beneath the Canopy Walk; west is the wood of lions and bears, rising to the Lion Savanna and Lion Peak and dropping into the bear caves.');
             }
         },
         {
@@ -116,9 +116,15 @@ module.exports = {
             }
         },
         {
+            words: ['canopy', 'canopy walk', 'cave', 'caves', 'bear den', 'bear hollow', 'deep den', 'grotto', 'tide grotto', 'sunken reef', 'peak', 'lion peak', 'lion savanna', 'stairs', 'stone steps', 'steps', 'climb', 'climbing vine', 'vine', 'tidal pool', 'highland', 'highland paths', 'village cliffs'],
+            say: (npc) => {
+                npc.say('Use the stone stairs, climb the vines or step into a tidal pool to change levels. The Canopy Walk is above the eastern trees, the Lion Savanna and Lion Peak are west above the woods, the bear caves are under the western cliffs, and the tidal pool by the northern naga shrine leads down to the Tide Grotto and Sunken Reef.');
+            }
+        },
+        {
             words: ['help', 'hint', 'hints', 'advice', 'tips', 'guide', 'how'],
             say: (npc) => {
-                npc.say('Check your "gear" before you leave, keep some "peaches" or "bananas" handy, and carry your "jade coins" lightly. Ask me about any direction and I will tell you what lives there.');
+                npc.say('Check your "gear" before you leave, keep some "peaches" or "bananas" handy, and carry your "jade coins" lightly. Ask me about any direction, or about the "canopy", "caves", "peak" or "grotto", and I will tell you what lives there.');
             }
         },
         {

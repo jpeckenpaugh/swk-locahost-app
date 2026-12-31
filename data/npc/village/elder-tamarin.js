@@ -82,7 +82,7 @@ module.exports = {
         {
             words: ['north', 'north beach', 'beach', 'shore', 'sea', 'coast'],
             say: (npc) => {
-                npc.say('North takes you down to the beach. Nagas coil in the wet sand and crabs snap at anything near the waterline. Mind your footing and do not let them surround you.');
+                npc.say('North takes you down to the beach. Nagas coil in the wet sand and crabs snap at anything near the waterline. Near the naga shrine, a tidal pool descends into the Tide Grotto; mind your footing and do not let them surround you.');
             }
         },
         {
@@ -94,19 +94,19 @@ module.exports = {
         {
             words: ['east', 'east meadow', 'meadow', 'pigs', 'pig', 'bulls', 'bull'],
             say: (npc) => {
-                npc.say('East is friendly ground. Pigs root around the meadow and bulls graze nearby. They mean you no harm, so leave them in peace and they will leave you be.');
+                npc.say('East is friendly ground. Pigs root around the meadow and bulls graze nearby. They mean you no harm, so leave them in peace; above the trees, the Canopy Walk winds through the leaves.');
             }
         },
         {
             words: ['west', 'west woods', 'lions', 'lion', 'bears', 'bear'],
             say: (npc) => {
-                npc.say('West belongs to the great beasts: lions doze in the shade and bears amble through the trees. They are calm if you do not provoke them, so walk softly and admire them from a distance.');
+                npc.say('West belongs to the great beasts: lions doze in the shade and bears amble through the trees. Above them rise the Lion Savanna and Lion Peak, while the bear caves — Bear Den, Bear Hollow and the Deep Den — sleep beneath the western cliffs.');
             }
         },
         {
             words: ['regions', 'region', 'directions', 'direction', 'map', 'where', 'island', 'around', 'paths'],
             say: (npc) => {
-                npc.say('The island has four quarters around the temple. North is the beach with nagas and crabs; south is dangerous, with snakes, scorpions and spiders; east is friendly meadow with pigs and bulls; west is the calm wood of lions and bears.');
+                npc.say('The island has four surface quarters around the elevated village, ringed by the Village Cliffs. North is the beach with nagas and crabs, and below it the Tide Grotto and Sunken Reef; south is dangerous, with snakes, scorpions and spiders; east is friendly meadow with pigs and bulls, with the Canopy Walk above the trees; west is the calm wood of lions and bears, rising to the Lion Savanna and Lion Peak, with the bear caves beneath.');
             }
         },
         {
@@ -116,9 +116,15 @@ module.exports = {
             }
         },
         {
+            words: ['canopy', 'canopy walk', 'cave', 'caves', 'bear den', 'bear hollow', 'deep den', 'grotto', 'tide grotto', 'sunken reef', 'peak', 'lion peak', 'lion savanna', 'stairs', 'stone steps', 'steps', 'climb', 'climbing vine', 'vine', 'tidal pool', 'highland', 'highland paths', 'village cliffs'],
+            say: (npc) => {
+                npc.say('Stone stairs and climbing vines link the levels. The elevated village sits above the Village Cliffs; the Canopy Walk spans the eastern trees; the Lion Savanna and Lion Peak rise to the west; the bear caves — Bear Den, Bear Hollow and the Deep Den — lie beneath the western cliffs; and the tidal pool on the north beach leads down into the Tide Grotto and the Sunken Reef.');
+            }
+        },
+        {
             words: ['help', 'hint', 'hints', 'advice', 'tips', 'guide', 'how'],
             say: (npc) => {
-                npc.say('Keep your gear equipped, carry peaches or bananas for the road, and head south carefully. Ask me about "north", "south", "east" or "west" before you choose a path.');
+                npc.say('Keep your gear equipped, carry peaches or bananas for the road, and head south carefully. Ask me about "north", "south", "east" or "west", or about the "canopy", "caves", "peak" or "grotto" before you choose a path.');
             }
         },
         {

@@ -25,6 +25,29 @@ quests or story. All artwork and world content were authored specifically for Wu
 | `c27c153` | Original procedural art pack (tiles, props, pickups, Wukong sprite sheet, favicon) and fresh client asset store; i18n import cleanup; single-player party-bar polish. |
 | `ff91fab` | Redrew Wukong from ~100 px flat/front-facing art to a **68 px body in 3/4 overhead oblique style**; added `nameLift: 24` so the nameplate clears his head. |
 
+## Vertical island (multi-floor)
+
+The map now uses floors **z5–z10** of the 16 available (z7 surface, z6/z5 elevated, z8–z10
+underground):
+- **z6 Wukong Village** elevated central plateau (temple/spawn `[48,48,6]`, NPCs, huts, campfire,
+  notice board, protection zone); **z7 cliff base** under it with 4 cardinal stone-stair links.
+- **z6 Lion Savanna** (west, lions) + **z5 Lion Peak** (summit with jade pickups), linked by stairs.
+- **z5 Canopy Walk** over the village: 3 plank platforms + rope bridges, reached via climbing-vine
+  pairs from z6; hidden from z6/z7 view so it doesn't cover the village.
+- **z8–z10 Bear Caves** (west): carved cave floors surrounded by default cave rock, bear spawns
+  (2/1/1), glowing mushrooms, treasure jade on z10, stone-step links z7→z8→z9→z10.
+- **z8–z9 Tide Grotto / Sunken Reef** (north, under beach): seabed sand/tide moss, coral spires,
+  crabs (2/2), entered via tidal pool from north beach, stone steps z8↔z9.
+- New traversal items: `40115 stone steps`, `40116 climbing vine`, `40117 tidal pool`; map items
+  carry `teleportDestination`. Tile attributes now include `40114 cliff outcrop`, `40118 glowing
+  mushroom`, `40119 coral spire`. New grounds `40010`–`40016` (cave floor/rock, seabed sand, tide
+  moss, canopy planks, rope bridge, cliff rock). 50 items, 1138 sprites, 34 pickups, 36 monsters.
+- New scripts: `data/scripts/movements/floorchange.js` (stepin for 40115/40116/40117),
+  `data/scripts/actions/climb.js` (use vine). Region labels are z-aware (16 regions, codes 1–16).
+  Client `firstVisibleFloor` treats open-air z6/z5 as visible from below but hides canopy (z5)
+  from z6/z7 and keeps cave ceilings; renderer adds subtle underground ambient tint for z8+.
+- Config: `viewFloorsAbove: 2` (so canopy z5 can see ground z7).
+
 ## Day 1–5 gameplay pass (local demo)
 
 - **Consumables:** `data/scripts/actions/consumables.js` — peach heals 35 HP, banana restores 20 HP +
@@ -174,13 +197,13 @@ update this list if more are made:
 
 ## Verification already performed
 
-- `docker compose exec wukong node tools/test-wukong.mjs` → **26 PASS / 0 FAIL**.
+- `docker compose exec wukong node tools/test-wukong.mjs` → **30 PASS / 0 FAIL**.
   Covers config contract, definitions, 37 items/asset coherence, 13 outfits + `nameLift`, 3 NPCs and
   dialogue modules, 9 monster definitions (hostile/friendly flags), 96×96 map load/validation with
   real monster/NPC types, water border and margin, village/temple safety, connectivity, waypoints,
   NPC placement, spawn species per region, pickup counts/reachability, village structures/landmarks
   and sign text, prop rules, legacy-ID absence, and seeder idempotence/equipment repair.
-- `docker compose exec wukong node tools/verify-wukong-content.mjs` → **17 PASS / 0 FAIL**.
+- `docker compose exec wukong node tools/verify-wukong-content.mjs` → **20 PASS / 0 FAIL**.
   Covers config, outfits, NPC XML/dialogue topic coverage, all monster modules/stats/flags,
   friendly combat blocking, passive wander/leash AI, hostile targeting, seed repair of old saves,
   consumables, signposts, The Tide Pearl quest definition/flow/rewards, regions and NPC quest

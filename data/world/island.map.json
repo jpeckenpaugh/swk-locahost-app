@@ -1423,18 +1423,6 @@
    "y": 39,
    "z": 6,
    "ground": 40005,
-   "items": [
-    {
-     "id": 40115,
-     "attributes": {
-      "teleportDestination": {
-       "x": 48,
-       "y": 36,
-       "z": 7
-      }
-     }
-    }
-   ],
    "flags": [
     "protectionZone"
    ]
@@ -1952,7 +1940,7 @@
     {
      "id": 40107,
      "attributes": {
-      "text": "Wukong Village. Elders keep the old stories, and four paths lead out from the temple."
+      "text": "Wukong Village. Elders keep the old stories, and four paths lead out from the temple through four stone stairs (north, south, east, west); vines climb to the Canopy Walk."
      }
     }
    ],
@@ -2229,6 +2217,18 @@
    "y": 43,
    "z": 6,
    "ground": 40006,
+   "items": [
+    {
+     "id": 40115,
+     "attributes": {
+      "teleportDestination": {
+       "x": 48,
+       "y": 36,
+       "z": 7
+      }
+     }
+    }
+   ],
    "flags": [
     "protectionZone"
    ]
@@ -3645,18 +3645,6 @@
    "y": 48,
    "z": 6,
    "ground": 40005,
-   "items": [
-    {
-     "id": 40115,
-     "attributes": {
-      "teleportDestination": {
-       "x": 36,
-       "y": 48,
-       "z": 7
-      }
-     }
-    }
-   ],
    "flags": [
     "protectionZone"
    ]
@@ -3693,6 +3681,18 @@
    "y": 48,
    "z": 6,
    "ground": 40006,
+   "items": [
+    {
+     "id": 40115,
+     "attributes": {
+      "teleportDestination": {
+       "x": 36,
+       "y": 48,
+       "z": 7
+      }
+     }
+    }
+   ],
    "flags": [
     "protectionZone"
    ]
@@ -3783,6 +3783,18 @@
    "y": 48,
    "z": 6,
    "ground": 40006,
+   "items": [
+    {
+     "id": 40115,
+     "attributes": {
+      "teleportDestination": {
+       "x": 60,
+       "y": 48,
+       "z": 7
+      }
+     }
+    }
+   ],
    "flags": [
     "protectionZone"
    ]
@@ -3819,18 +3831,6 @@
    "y": 48,
    "z": 6,
    "ground": 40005,
-   "items": [
-    {
-     "id": 40115,
-     "attributes": {
-      "teleportDestination": {
-       "x": 60,
-       "y": 48,
-       "z": 7
-      }
-     }
-    }
-   ],
    "flags": [
     "protectionZone"
    ]
@@ -5277,6 +5277,18 @@
    "y": 53,
    "z": 6,
    "ground": 40006,
+   "items": [
+    {
+     "id": 40115,
+     "attributes": {
+      "teleportDestination": {
+       "x": 48,
+       "y": 60,
+       "z": 7
+      }
+     }
+    }
+   ],
    "flags": [
     "protectionZone"
    ]
@@ -6276,18 +6288,6 @@
    "y": 57,
    "z": 6,
    "ground": 40005,
-   "items": [
-    {
-     "id": 40115,
-     "attributes": {
-      "teleportDestination": {
-       "x": 48,
-       "y": 60,
-       "z": 7
-      }
-     }
-    }
-   ],
    "flags": [
     "protectionZone"
    ]
@@ -14642,7 +14642,7 @@
      "attributes": {
       "teleportDestination": {
        "x": 48,
-       "y": 38,
+       "y": 44,
        "z": 6
       }
      }
@@ -19443,7 +19443,7 @@
      "id": 40115,
      "attributes": {
       "teleportDestination": {
-       "x": 38,
+       "x": 44,
        "y": 48,
        "z": 6
       }
@@ -19587,7 +19587,7 @@
      "id": 40115,
      "attributes": {
       "teleportDestination": {
-       "x": 58,
+       "x": 52,
        "y": 48,
        "z": 6
       }
@@ -24340,7 +24340,7 @@
      "attributes": {
       "teleportDestination": {
        "x": 48,
-       "y": 58,
+       "y": 52,
        "z": 6
       }
      }

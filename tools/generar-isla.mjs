@@ -97,7 +97,7 @@ export const TEXTOS_POSTES = {
     sur: 'South: the wilds. Snakes, scorpions and spiders lurk in the moss.',
     este: 'East: the meadow. Pigs and bulls roam; walk gently.',
     oeste: 'West: the old woods. Lions and bears keep their own counsel.',
-    aviso: 'Wukong Village. Elders keep the old stories, and four paths lead out from the temple.',
+    aviso: 'Wukong Village. Elders keep the old stories, and four paths lead out from the temple through four stone stairs (north, south, east, west); vines climb to the Canopy Walk.',
     equipo: 'Travellers: check your gear before the wilds. Jade coins from the village and ruins are worth collecting.'
 };
 
@@ -803,15 +803,18 @@ export function generarIsla(semilla = SEMILLA) {
         enlaces.push({ name, aZ, aTrigger, aLanding, bZ, bTrigger, bLanding, itemA, itemB });
     };
 
-    // Escaleras de la aldea: 4 pares cardinales z7 <-> z6.
+    // Escaleras de la aldea: 4 pares cardinales z7 <-> z6. Los peldaños de la aldea
+    // están a 5 casillas del templo (visibles desde el spawn); al volver de z7 se
+    // aparece en la casilla interior contigua, mirando al centro.
+    const PASO_ESCALERA = 5;
     linkPair('stairs_town_north', 7, [CENTRO, villaN], [CENTRO, villaN - 1],
-        6, [CENTRO, villaN + 2], [CENTRO, villaN + 1], PROPS.escaleras, PROPS.escaleras);
+        6, [CENTRO, CENTRO - PASO_ESCALERA], [CENTRO, CENTRO - PASO_ESCALERA + 1], PROPS.escaleras, PROPS.escaleras);
     linkPair('stairs_town_south', 7, [CENTRO, villaS], [CENTRO, villaS + 1],
-        6, [CENTRO, villaS - 2], [CENTRO, villaS - 1], PROPS.escaleras, PROPS.escaleras);
+        6, [CENTRO, CENTRO + PASO_ESCALERA], [CENTRO, CENTRO + PASO_ESCALERA - 1], PROPS.escaleras, PROPS.escaleras);
     linkPair('stairs_town_east', 7, [villaE, CENTRO], [villaE + 1, CENTRO],
-        6, [villaE - 2, CENTRO], [villaE - 1, CENTRO], PROPS.escaleras, PROPS.escaleras);
+        6, [CENTRO + PASO_ESCALERA, CENTRO], [CENTRO + PASO_ESCALERA - 1, CENTRO], PROPS.escaleras, PROPS.escaleras);
     linkPair('stairs_town_west', 7, [villaW, CENTRO], [villaW - 1, CENTRO],
-        6, [villaW + 2, CENTRO], [villaW + 1, CENTRO], PROPS.escaleras, PROPS.escaleras);
+        6, [CENTRO - PASO_ESCALERA, CENTRO], [CENTRO - PASO_ESCALERA + 1, CENTRO], PROPS.escaleras, PROPS.escaleras);
 
     // Escaleras superficie -> sabana de los leones z6.
     linkPair('stairs_savanna', 7, [savE, CENTRO], [savE + 1, CENTRO],

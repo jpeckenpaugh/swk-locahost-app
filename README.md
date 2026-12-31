@@ -12,6 +12,12 @@ licences recorded in this repository (`LICENSE` and the engine's package metadat
 
 ---
 
+## Documentation
+
+- [`AGENTS.md`](AGENTS.md) — working guide for future agents: commands, guardrails, workflows, handoff checklist.
+- [`docs/STATUS.md`](docs/STATUS.md) — what has been built, design decisions, engine patches, verification, caveats.
+- [`docs/ARTE-HD.md`](docs/ARTE-HD.md), [`docs/SPRITES.md`](docs/SPRITES.md), [`docs/MAPAS.md`](docs/MAPAS.md) — engine format references for HD art, sprites and maps.
+
 ## Run with Docker
 
 Requirements: Docker with the Compose plugin. No Node.js installation is needed on the host.

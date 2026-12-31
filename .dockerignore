@@ -1,0 +1,10 @@
+.git
+.gitignore
+node_modules
+npm-debug.log*
+*.log
+.tmp-*
+config_local*
+data/jetyum.db
+data/jetyum.db-*
+data/world/backups

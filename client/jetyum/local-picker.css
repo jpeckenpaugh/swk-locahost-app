@@ -1,0 +1,78 @@
+#overlay:has(#picker) {
+    background: radial-gradient(ellipse at top, #193039, #10141e 60%, #090c13);
+}
+#picker {
+    width: min(420px, 94vw);
+    max-height: 94dvh;
+    overflow: auto;
+    background: #111923;
+    border: 1px solid #384552;
+    border-radius: 16px;
+    box-shadow: 0 24px 70px #0007;
+    padding: clamp(14px, 3vw, 26px);
+    font: 15px/1.4 system-ui, sans-serif;
+    color: #f3f1e9;
+}
+#picker header, #picker form div { display: flex; justify-content: space-between; gap: 12px }
+#picker header { font: bold 12px monospace; color: #edcb89; letter-spacing: 3px }
+#picker header span { color: #82d4b0; text-transform: capitalize; letter-spacing: 1px }
+#picker h1 { font: bold 28px Georgia, serif; margin: 16px 0 }
+#picker button, #picker input, #picker select {
+    font: inherit; color: inherit; width: 100%; padding: 12px;
+    background: #1c2734; border: 1px solid #334052; border-radius: 9px;
+    margin: 4px 0; cursor: pointer;
+}
+#picker .roster button { display: flex; align-items: center; text-align: left; padding: 5px 14px 5px 4px; gap: 12px }
+#picker canvas { width: 52px; height: 52px; image-rendering: pixelated }
+#picker small { display: block; color: #a9b9cb }
+#picker em { margin-left: auto; font: 600 13px system-ui; color: #edcb89 }
+#picker button:disabled { opacity: .6; cursor: default }
+#picker .add, #picker button[type=submit] { background: #233939; color: #9ce3c4; border-color: #396057; margin-top: 10px }
+#picker button:enabled:hover, #picker button:focus-visible { background: #2b3845; border-color: #edcb89 }
+#picker label { display: block; margin-bottom: 10px }
+#picker [role=alert]:not(:empty) { margin-top: 10px; color: #ffa59e }
+#picker > a { display:block; text-align:center; padding:12px 0 0; color:#edcb89; text-underline-offset:4px }
+#picker:has(form:not([hidden])) > a { display:none }
+
+/* Keep the map flush left until a window is actually docked there. */
+.local-world #lateral-izq:not(:has(.ventana:not([hidden]))) { display:none }
+@media (max-width: 800px) {
+    .local-world #layout { grid-template-columns:auto minmax(0,1fr) 161px }
+    .local-world #lateral, .local-world #lateral-izq { zoom:.82 }
+    .local-world #lateral { overflow-y:auto }
+}
+
+.with-party #layout { height:calc(100% - 76px) }
+#local-party:not([hidden]) {
+    display:flex; align-items:stretch; gap:8px; padding:6px 8px; height:76px;
+    background:#101820; border-bottom:1px solid #334052; font:13px system-ui,sans-serif;
+}
+.party-members { display:flex; gap:6px; overflow-x:auto; scrollbar-width:thin; flex:1 }
+.party-card { display:flex; flex:1; min-width:138px; max-width:240px; border:1px solid #344350; border-radius:7px; background:#192430 }
+.party-card.current { background:#193833; border-color:#82d4b0 }
+#local-party button { color:#e4edf2; background:none; border:0; font:inherit; cursor:pointer; border-radius:6px }
+#local-party button:hover { background:#ffffff14 }
+#local-party button:disabled { opacity:.45; cursor:default }
+#local-party .more { font-size:20px; width:27px; color:#edcb89 }
+#local-party .perspective { display:grid; flex:1; min-width:0; padding:4px 8px; text-align:left; gap:3px; align-content:center }
+.perspective b,.perspective small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.current b { color:#a3efce }
+.perspective small { color:#b5c6d1; font-size:11px }
+.perspective progress { width:100%; height:5px; accent-color:#da6468 }
+.perspective progress + progress { accent-color:#689aff }
+.party-actions { display:grid; gap:3px }
+#local-party .party-actions button { background:#253646; color:#edcb89; padding:0 10px }
+#local-party .party-menu:not([hidden]), #local-party output:not([hidden]) {
+    position:fixed; top:78px; right:10px; z-index:1000; background:#15212d; padding:12px;
+    border:1px solid #425667; border-radius:9px; box-shadow:0 8px 30px #0009;
+    max-height:70vh; overflow:auto; display:grid; gap:4px;
+}
+.party-menu strong { color:#edcb89; padding:6px 10px }
+#local-party .party-menu button { text-align:left; background:#203040; padding:10px }
+#local-party .party-menu button:hover { background:#314556 }
+
+@media (min-width: 740px) {
+    #picker:has(.roster:not([hidden])) { width:min(820px, 96vw) }
+    #picker .roster:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:10px }
+    #picker canvas { width:64px; height:64px }
+}

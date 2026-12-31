@@ -1,0 +1,29 @@
+{
+    "format": "jetyum-things",
+    "version": 1,
+    "spriteSize": 32,
+    "items": [
+        {"id":40001,"name":"deep water","width":2,"height":2,"exactSize":64,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":4,"flags":{"ground":{"speed":500},"fullGround":true,"minimap":52,"notWalkable":true,"animateAlways":true,"hd":true},"sprites":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"animation":{"mode":"async","loop":0,"start":0,"durations":[[300,300],[300,300],[300,300],[300,300]]}},
+        {"id":40002,"name":"sand","width":2,"height":2,"exactSize":64,"layers":1,"patternX":2,"patternY":2,"patternZ":1,"frames":1,"flags":{"ground":{"speed":160},"fullGround":true,"minimap":43,"hd":true},"sprites":[17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32]},
+        {"id":40003,"name":"island grass","width":2,"height":2,"exactSize":64,"layers":1,"patternX":2,"patternY":2,"patternZ":1,"frames":1,"flags":{"ground":{"speed":150},"fullGround":true,"minimap":18,"hd":true},"sprites":[33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48]},
+        {"id":40004,"name":"flowering grass","width":2,"height":2,"exactSize":64,"layers":1,"patternX":2,"patternY":1,"patternZ":1,"frames":1,"flags":{"ground":{"speed":150},"fullGround":true,"minimap":18,"hd":true},"sprites":[49,50,51,52,53,54,55,56]},
+        {"id":40005,"name":"dirt path","width":2,"height":2,"exactSize":64,"layers":1,"patternX":2,"patternY":1,"patternZ":1,"frames":1,"flags":{"ground":{"speed":140},"fullGround":true,"minimap":29,"hd":true},"sprites":[57,58,59,60,61,62,63,64]},
+        {"id":40006,"name":"temple stone","width":2,"height":2,"exactSize":64,"layers":1,"patternX":2,"patternY":1,"patternZ":1,"frames":1,"flags":{"ground":{"speed":130},"fullGround":true,"minimap":86,"hd":true},"sprites":[65,66,67,68,69,70,71,72]},
+        {"id":40101,"name":"palm tree","width":4,"height":4,"exactSize":128,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"notWalkable":true,"blockProjectile":true,"minimap":12,"hd":true},"sprites":[73,74,0,0,75,76,77,0,78,79,80,0,81,82,83,0]},
+        {"id":40102,"name":"banana tree","width":4,"height":4,"exactSize":128,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"notWalkable":true,"blockProjectile":true,"minimap":12,"hd":true},"sprites":[84,85,0,0,86,87,88,0,89,90,91,0,92,93,94,0]},
+        {"id":40103,"name":"flowering bush","width":4,"height":4,"exactSize":128,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"notWalkable":true,"minimap":12,"hd":true},"sprites":[95,96,97,0,98,99,0,0,0,0,0,0,0,0,0,0]},
+        {"id":40104,"name":"mossy boulder","width":4,"height":4,"exactSize":128,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"notWalkable":true,"blockProjectile":true,"minimap":12,"hd":true},"sprites":[100,101,102,0,103,104,0,0,0,0,0,0,0,0,0,0]},
+        {"id":40105,"name":"wildflowers","width":4,"height":4,"exactSize":128,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"hd":true},"sprites":[105,106,0,0,107,108,0,0,0,0,0,0,0,0,0,0]},
+        {"id":40106,"name":"ancient stone pillar","width":4,"height":4,"exactSize":128,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"notWalkable":true,"blockProjectile":true,"minimap":86,"hd":true},"sprites":[109,110,0,0,111,112,0,0,113,114,0,0,115,116,0,0]},
+        {"id":40107,"name":"weathered signpost","width":4,"height":4,"exactSize":128,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"notWalkable":true,"blockProjectile":true,"minimap":29,"hd":true},"sprites":[117,118,0,0,119,120,121,0,122,123,124,0,0,0,0,0]},
+        {"id":40201,"name":"traveler's backpack","width":2,"height":2,"exactSize":64,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"pickupable":true,"container":true,"hd":true},"sprites":[125,126,127,128]},
+        {"id":40202,"name":"peach","width":2,"height":2,"exactSize":64,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"pickupable":true,"stackable":true,"hd":true},"sprites":[129,130,131,132]},
+        {"id":40203,"name":"banana","width":2,"height":2,"exactSize":64,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"pickupable":true,"stackable":true,"hd":true},"sprites":[133,134,135,136]},
+        {"id":40204,"name":"jade coin","width":2,"height":2,"exactSize":64,"layers":1,"patternX":1,"patternY":1,"patternZ":1,"frames":1,"flags":{"pickupable":true,"stackable":true,"hd":true},"sprites":[137,138,139,140]}
+    ],
+    "outfits": [
+        {"id":500,"name":"wukong","width":4,"height":4,"exactSize":128,"layers":1,"patternX":4,"patternY":1,"patternZ":1,"frames":3,"flags":{"hd":true},"sprites":[141,142,0,0,143,144,0,0,145,146,0,0,147,148,0,0,160,161,0,0,162,163,0,0,164,165,0,0,166,167,0,0,181,182,0,0,183,184,0,0,185,186,0,0,187,188,0,0,201,202,0,0,203,204,0,0,205,206,0,0,207,208,0,0,149,142,0,0,150,151,0,0,152,153,0,0,154,155,0,0,168,169,0,0,170,171,0,0,172,173,0,0,174,175,0,0,181,189,0,0,190,191,0,0,192,193,0,0,194,195,0,0,209,210,0,0,211,212,0,0,213,214,0,0,215,216,0,0,141,156,0,0,157,158,0,0,152,159,0,0,154,155,0,0,176,177,0,0,178,179,0,0,172,180,0,0,174,175,0,0,196,197,0,0,198,199,0,0,200,193,0,0,194,195,0,0,217,218,0,0,219,220,0,0,221,222,0,0,215,216,0,0],"animation":{"mode":"async","loop":0,"start":0,"durations":[[200,200],[200,200],[200,200]]}}
+    ],
+    "effects": [],
+    "missiles": []
+}

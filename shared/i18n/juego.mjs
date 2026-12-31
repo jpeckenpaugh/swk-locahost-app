@@ -6,7 +6,6 @@
  */
 import { registrar } from '../js/i18n.mjs';
 import motor from './en/motor.mjs';
-import contenido from './en/contenido.mjs';
 import cliente from './en/cliente.mjs';
 import contenedores from './en/contenedores.mjs';
 import muerte from './en/muerte.mjs';
@@ -15,10 +14,8 @@ import correo from './en/correo.mjs';
 import intercambio from './en/intercambio.mjs';
 import gremios from './en/gremios.mjs';
 import canales from './en/canales.mjs';
-import continente from './en/continente.mjs';
 
 registrar('en', motor);
-registrar('en', contenido);
 registrar('en', cliente);
 registrar('en', contenedores);
 registrar('en', muerte);
@@ -27,4 +24,3 @@ registrar('en', correo);
 registrar('en', intercambio);
 registrar('en', gremios);
 registrar('en', canales);
-registrar('en', continente);

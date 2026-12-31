@@ -61,6 +61,7 @@
 .perspective progress { width:100%; height:5px; accent-color:#da6468 }
 .perspective progress + progress { accent-color:#689aff }
 .party-actions { display:grid; gap:3px }
+#local-party.solo .party-actions, #local-party.solo .more { display:none }
 #local-party .party-actions button { background:#253646; color:#edcb89; padding:0 10px }
 #local-party .party-menu:not([hidden]), #local-party output:not([hidden]) {
     position:fixed; top:78px; right:10px; z-index:1000; background:#15212d; padding:12px;

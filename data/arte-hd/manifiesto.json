@@ -1,0 +1,458 @@
+{
+  "_comment": [
+    "EL ARTE HD ORIGINAL DE WUKONG: qué hay en cada celda de cada hoja de data/arte-hd/ y a qué cosa del juego corresponde.",
+    "Todo el arte es original y se genera con código propio: `node tools/generar-arte-wukong.mjs` (ver tools/arte-wukong/).",
+    "No se copia ni se amplía ninguna imagen de fuera. Después, `node tools/arte-hd.mjs importar` lo mete en el cliente y en items.xml.",
+    "Cada pieza nueva lleva `id`, `nombre`, `articulo` (artículo para items.xml), `celdas` ([fila, col] dentro de su hoja),",
+    "`flags` (las del cliente, things.json) y `xml` (atributos de items.xml). `como: \"fotogramas\"` = animación en bucle;",
+    "sin `como` = variantes (2 -> 2x1, 4 -> 2x2 patrones). Todas las celdas miden 64x64 (suelos e inventario) o 128x128 (objetos y personajes)."
+  ],
+  "hojas": [
+    {
+      "archivo": "suelos.png",
+      "tipo": "suelo",
+      "celda": [
+        64,
+        64
+      ],
+      "tamano": [
+        384,
+        192
+      ],
+      "piezas": [
+        {
+          "id": 40001,
+          "nombre": "deep water",
+          "articulo": "",
+          "como": "fotogramas",
+          "flags": {
+            "ground": {
+              "speed": 500
+            },
+            "fullGround": true,
+            "minimap": 52,
+            "notWalkable": true,
+            "animateAlways": true
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 500,
+            "blocksSolid": 1
+          },
+          "celdas": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 40002,
+          "nombre": "sand",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 160
+            },
+            "fullGround": true,
+            "minimap": 43
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 160
+          },
+          "celdas": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 40003,
+          "nombre": "island grass",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 150
+            },
+            "fullGround": true,
+            "minimap": 18
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 150
+          },
+          "celdas": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 40004,
+          "nombre": "flowering grass",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 150
+            },
+            "fullGround": true,
+            "minimap": 18
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 150
+          },
+          "celdas": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 40005,
+          "nombre": "dirt path",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 140
+            },
+            "fullGround": true,
+            "minimap": 29
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 140
+          },
+          "celdas": [
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 40006,
+          "nombre": "temple stone",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 130
+            },
+            "fullGround": true,
+            "minimap": 86
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 130
+          },
+          "celdas": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "archivo": "objetos.png",
+      "tipo": "objeto",
+      "celda": [
+        128,
+        128
+      ],
+      "tamano": [
+        512,
+        256
+      ],
+      "piezas": [
+        {
+          "id": 40101,
+          "nombre": "palm tree",
+          "articulo": "a",
+          "celdas": [
+            [
+              0,
+              0
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 12
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40102,
+          "nombre": "banana tree",
+          "articulo": "a",
+          "celdas": [
+            [
+              0,
+              1
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 12
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40103,
+          "nombre": "flowering bush",
+          "articulo": "a",
+          "celdas": [
+            [
+              0,
+              2
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "minimap": 12
+          },
+          "xml": {
+            "blocksSolid": 1
+          }
+        },
+        {
+          "id": 40104,
+          "nombre": "mossy boulder",
+          "articulo": "a",
+          "celdas": [
+            [
+              0,
+              3
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 12
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40105,
+          "nombre": "wildflowers",
+          "articulo": "",
+          "celdas": [
+            [
+              1,
+              0
+            ]
+          ],
+          "flags": {},
+          "xml": {}
+        },
+        {
+          "id": 40106,
+          "nombre": "ancient stone pillar",
+          "articulo": "an",
+          "celdas": [
+            [
+              1,
+              1
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 86
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40107,
+          "nombre": "weathered signpost",
+          "articulo": "a",
+          "celdas": [
+            [
+              1,
+              2
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 29
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        }
+      ]
+    },
+    {
+      "archivo": "inventario.png",
+      "tipo": "inventario",
+      "celda": [
+        64,
+        64
+      ],
+      "tamano": [
+        128,
+        128
+      ],
+      "piezas": [
+        {
+          "id": 40201,
+          "nombre": "traveler's backpack",
+          "articulo": "a",
+          "celdas": [
+            [
+              0,
+              0
+            ]
+          ],
+          "flags": {
+            "pickupable": true,
+            "container": true
+          },
+          "xml": {
+            "weight": 1800,
+            "slotType": "backpack",
+            "isContainer": 1,
+            "containerSize": 100,
+            "pickupable": 1
+          }
+        },
+        {
+          "id": 40202,
+          "nombre": "peach",
+          "articulo": "a",
+          "celdas": [
+            [
+              0,
+              1
+            ]
+          ],
+          "flags": {
+            "pickupable": true,
+            "stackable": true
+          },
+          "xml": {
+            "weight": 100,
+            "pickupable": 1,
+            "stackable": 1
+          }
+        },
+        {
+          "id": 40203,
+          "nombre": "banana",
+          "articulo": "a",
+          "celdas": [
+            [
+              1,
+              0
+            ]
+          ],
+          "flags": {
+            "pickupable": true,
+            "stackable": true
+          },
+          "xml": {
+            "weight": 100,
+            "pickupable": 1,
+            "stackable": 1
+          }
+        },
+        {
+          "id": 40204,
+          "nombre": "jade coin",
+          "articulo": "a",
+          "celdas": [
+            [
+              1,
+              1
+            ]
+          ],
+          "flags": {
+            "pickupable": true,
+            "stackable": true
+          },
+          "xml": {
+            "weight": 10,
+            "pickupable": 1,
+            "stackable": 1
+          }
+        }
+      ]
+    }
+  ],
+  "personajes": [
+    {
+      "archivo": "personajes/wukong.png",
+      "aspecto": 500,
+      "nuevo": true
+    }
+  ]
+}

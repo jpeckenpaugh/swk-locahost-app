@@ -6,7 +6,6 @@
  */
 import { registrar } from '../js/i18n.mjs';
 import motor from './en/motor.mjs';
-import contenido from './en/contenido.mjs';
 import editorA from './en/editor-a.mjs';
 import editorB from './en/editor-b.mjs';
 import editorC from './en/editor-c.mjs';
@@ -18,7 +17,6 @@ import editorInterfaz from './en/editor-interfaz.mjs';
 import editorOtbm from './en/editor-otbm.mjs';
 
 registrar('en', motor);
-registrar('en', contenido);
 registrar('en', editorA);
 registrar('en', editorB);
 registrar('en', editorC);

@@ -36,8 +36,8 @@ equips his traveler's backpack (`40201`) if they are missing. The SQLite databas
 ### File ownership (uid/gid)
 
 The container runs as uid/gid `1000:1000` by default so files written to `./data` stay usable by
-the host user. If your user id differs, export it before starting Compose (the `data` directory
-must be writable by that user):
+the host user. This checkout ships a `.env` that pins `WUKONG_UID=501` / `WUKONG_GID=20` for this
+host, so `docker compose up -d --build` works as shown. On another machine, override them:
 
 ```sh
 WUKONG_UID=$(id -u) WUKONG_GID=$(id -g) docker compose up -d --build

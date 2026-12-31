@@ -1828,8 +1828,8 @@ function boot() {
     }
     const ponerAyudaDelChat = () => {
         chatInput.placeholder = modoWasd
-            ? 'Intro para escribir: habla, un hechizo (exura) o un comando (/ayuda). /wasd: escribir sin Intro'
-            : 'Escribe aquí: habla, un hechizo (exura) o un comando (/ayuda). Camina con las flechas';
+            ? 'Intro to write: talk. /wasd to type without Intro'
+            : 'Type here to talk. Walk with the arrows';
     };
     ponerAyudaDelChat();
 

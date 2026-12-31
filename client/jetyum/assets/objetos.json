@@ -1,0 +1,102 @@
+{
+ "_comment": [
+  "LAS BANDERAS DE CADA OBJETO PARA EL CLIENTE: la copia de las de data/items/items.xml.",
+  "NO SE EDITA A MANO: lo genera tools/generar-banderas.mjs."
+ ],
+ "format": "jetyum-banderas",
+ "version": 1,
+ "items": {
+  "40001": {
+   "banderas": {
+    "isGround": true,
+    "blocksSolid": true
+   }
+  },
+  "40002": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40003": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40004": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40005": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40006": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40101": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40102": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40103": {
+   "banderas": {
+    "blocksSolid": true
+   }
+  },
+  "40104": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40106": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40107": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40201": {
+   "banderas": {
+    "slotType": "backpack",
+    "isContainer": true,
+    "containerSize": "100",
+    "pickupable": true
+   }
+  },
+  "40202": {
+   "banderas": {
+    "pickupable": true,
+    "stackable": true
+   }
+  },
+  "40203": {
+   "banderas": {
+    "pickupable": true,
+    "stackable": true
+   }
+  },
+  "40204": {
+   "banderas": {
+    "pickupable": true,
+    "stackable": true
+   }
+  }
+ }
+}

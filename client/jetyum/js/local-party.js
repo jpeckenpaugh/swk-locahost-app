@@ -53,6 +53,7 @@ export function localParty(game) {
         if (current) game.modosCombate.syncIntuition(current.intuition);
         rows = players;
         bar.hidden = false;
+        bar.classList.toggle('solo', rows.length < 2);
         document.body.classList.add('with-party');
         add.disabled = rows.length >= 5;
         regroup.disabled = rows.length < 2;

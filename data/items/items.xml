@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+  items.xml de Wukong. El bloque entre las marcas ARTE-HD lo genera `node tools/arte-hd.mjs importar`
+  a partir de data/arte-hd/manifiesto.json (arte original de tools/generar-arte-wukong.mjs).
+  No editar ese bloque a mano.
+-->
+<items>
+	<!-- ARTE-HD:inicio (generado por tools/arte-hd.mjs: no editar a mano) -->
+	<item id="40001" name="deep water"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="500" /><attribute key="blocksSolid" value="1" /></item>
+	<item id="40002" name="sand"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="160" /></item>
+	<item id="40003" name="island grass"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="150" /></item>
+	<item id="40004" name="flowering grass"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="150" /></item>
+	<item id="40005" name="dirt path"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="140" /></item>
+	<item id="40006" name="temple stone"><attribute key="isGround" value="1" /><attribute key="groundSpeed" value="130" /></item>
+	<item id="40101" article="a" name="palm tree"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
+	<item id="40102" article="a" name="banana tree"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
+	<item id="40103" article="a" name="flowering bush"><attribute key="blocksSolid" value="1" /></item>
+	<item id="40104" article="a" name="mossy boulder"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
+	<item id="40105" name="wildflowers"></item>
+	<item id="40106" article="an" name="ancient stone pillar"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
+	<item id="40107" article="a" name="weathered signpost"><attribute key="blocksSolid" value="1" /><attribute key="blocksProjectile" value="1" /></item>
+	<item id="40201" article="a" name="traveler's backpack"><attribute key="weight" value="1800" /><attribute key="slotType" value="backpack" /><attribute key="isContainer" value="1" /><attribute key="containerSize" value="100" /><attribute key="pickupable" value="1" /></item>
+	<item id="40202" article="a" name="peach"><attribute key="weight" value="100" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /></item>
+	<item id="40203" article="a" name="banana"><attribute key="weight" value="100" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /></item>
+	<item id="40204" article="a" name="jade coin"><attribute key="weight" value="10" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /></item>
+	<!-- ARTE-HD:fin -->
+</items>

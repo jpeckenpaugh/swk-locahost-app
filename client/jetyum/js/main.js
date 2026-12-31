@@ -232,6 +232,7 @@ class Game {
         this.contenedor = crearVentanaContenedor({
             gestor: this.ventanas,
             provider: this.provider,
+            itemtypes: itemtypes,
             coger: (id, indice) => this.connection && this.connection.send([CLIENT.CONTAINER_TAKE, id, indice]),
             usar: (id, indice) => this.usarDeContenedor(id, indice),
             // Para que una bolsa de dentro diga en su título que se abre con clic derecho.
@@ -335,6 +336,15 @@ class Game {
             encaja: (typeId, destino) => this._encaja(typeId, destino),
             alMover: (origen, destino) => this.moverObjeto(origen, destino)
         });
+
+        /** El último diario de misiones que mandó el motor, y el seguimiento que lo refresca. */
+        this.quests = [];
+        this._misionesTimer = null;
+        this._hudMisionesTimer = null;
+        this._questPendiente = false;
+        this._questPidioEn = 0;
+        this._misionesCompletadasVistas = new Set();
+        this._misionesCompletadasHasta = new Map();
     }
 
     // -----------------------------------------------------------------------
@@ -353,6 +363,7 @@ class Game {
             onOpen: () => this._setStatus('conectado, entrando al mundo...'),
             onClose: (wasConnected) => {
                 this.party?.close();
+                this._detenerMisiones();
                 // Si se estaba esperando la respuesta a «salir» y el motor cierra antes de que se
                 // lea, es que ha salido: se vuelve a la entrada en vez de reintentar.
                 if (this._salida) {
@@ -436,7 +447,7 @@ class Game {
                 this.proyectiles.push({ origen: event.desde, hasta: event.hasta, proyectil: event.proyectil,
                     desde: performance.now(), dura: 150 * Math.sqrt(distancia) });
             } else if (event.type === 'questLog') {
-                pintarMisiones(event.quests);
+                this._recibirMisiones(event.quests);
             } else if (event.type === 'shopOpen') {
                 this.comercio.abrir(event);
             } else if (event.type === 'shopClose') {
@@ -534,6 +545,8 @@ class Game {
                 // se pintan ya y no cuando cambie algo: si no, el panel empezaria a cero y
                 // pareceria que el jugador entra herido.
                 actualizarStats(event.player);
+                // El diario de misiones se pide al entrar y se refresca mientras siga la sesión.
+                this._iniciarMisiones();
             } else if (event.type === 'floorChange') {
                 this.camera.z = event.z;
             } else if (event.type === 'loginError') {
@@ -893,6 +906,7 @@ class Game {
 
         // Se vuelve a la pantalla de entrada, asi que los paneles vuelven a su sitio: el
         // jugador que se veia en ellos no ha llegado a existir.
+        this._detenerMisiones();
         limpiarPaneles();
 
         const overlay = document.getElementById('overlay');
@@ -1044,10 +1058,146 @@ class Game {
         }
     }
 
-    /** Pedir el diario de misiones (al abrir su ventana). */
+    /**
+     * Pedir el diario de misiones. No se apilan peticiones: si hay una en vuelo se espera a su
+     * respuesta (o a que pase el margen de seguridad, por si se perdió).
+     * @returns {boolean} si se envió la petición
+     */
     pedirMisiones() {
-        if (this.connection) {
-            this.connection.send([CLIENT.QUEST_LOG]);
+        if (!this.connection) {
+            return false;
+        }
+        const ahora = performance.now();
+        if (this._questPendiente && ahora - this._questPidioEn < 8000) {
+            return false;
+        }
+        this._questPendiente = true;
+        this._questPidioEn = ahora;
+        this.connection.send([CLIENT.QUEST_LOG]);
+        return true;
+    }
+
+    /** Arranca el refresco del diario al entrar al mundo: uno inmediato y otro cada 2 s. */
+    _iniciarMisiones() {
+        this._detenerMisiones();
+        this.pedirMisiones();
+        this._misionesTimer = setInterval(() => {
+            if (this.running && this.connection && this.world.playerId) {
+                this.pedirMisiones();
+            }
+        }, 2000);
+    }
+
+    /** Para el refresco y olvida el diario (al salir, al caer la conexión o cambiar de personaje). */
+    _detenerMisiones() {
+        if (this._misionesTimer !== null) {
+            clearInterval(this._misionesTimer);
+            this._misionesTimer = null;
+        }
+        if (this._hudMisionesTimer !== null) {
+            clearTimeout(this._hudMisionesTimer);
+            this._hudMisionesTimer = null;
+        }
+        this._questPendiente = false;
+        this._questPidioEn = 0;
+        this.quests = [];
+        this._misionesCompletadasVistas = new Set();
+        this._misionesCompletadasHasta = new Map();
+        ocultarHudMisiones();
+    }
+
+    /** Guarda el diario que acaba de llegar y repinta el diario y el HUD. */
+    _recibirMisiones(quests) {
+        this.quests = Array.isArray(quests) ? quests : [];
+        this._questPendiente = false;
+        this._questPidioEn = 0;
+        pintarMisiones(this.quests);
+        this._actualizarHudMisiones();
+    }
+
+    /** Pinta el HUD de misiones con el último diario y programa ocultar lo completado. */
+    _actualizarHudMisiones() {
+        const hud = document.getElementById('quest-hud');
+        if (!hud) {
+            return;
+        }
+        if (this._hudMisionesTimer !== null) {
+            clearTimeout(this._hudMisionesTimer);
+            this._hudMisionesTimer = null;
+        }
+        const ahora = performance.now();
+        const activas = [];
+        for (const quest of this.quests) {
+            if (!Array.isArray(quest)) {
+                continue;
+            }
+            const [nombre, terminada, misiones] = quest;
+            if (terminada) {
+                if (!this._misionesCompletadasVistas.has(nombre)) {
+                    this._misionesCompletadasVistas.add(nombre);
+                    this._misionesCompletadasHasta.set(nombre, ahora + 5000);
+                }
+                continue;
+            }
+            const pendientes = (Array.isArray(misiones) ? misiones : [])
+                .filter((m) => Array.isArray(m) && !m[2]);
+            if (pendientes.length > 0) {
+                activas.push({ nombre: String(nombre || ''), pendientes: pendientes });
+            }
+        }
+        const completadas = [];
+        let proximo = null;
+        this._misionesCompletadasHasta.forEach((hasta, nombre) => {
+            if (hasta > ahora) {
+                completadas.push(nombre);
+                proximo = proximo === null ? hasta : Math.min(proximo, hasta);
+            }
+        });
+
+        const bloques = [];
+        let mostrados = 0;
+        let totalPendientes = 0;
+        activas.forEach((quest) => {
+            totalPendientes += quest.pendientes.length;
+            const caben = Math.max(0, HUD_MAX_PASOS - mostrados);
+            const visibles = quest.pendientes.slice(0, caben);
+            mostrados += visibles.length;
+            bloques.push({ nombre: quest.nombre, visibles: visibles, pendientes: quest.pendientes });
+        });
+
+        if (bloques.length === 0 && completadas.length === 0) {
+            hud.hidden = true;
+            hud.innerHTML = '';
+            return;
+        }
+        let html = '';
+        bloques.forEach((bloque) => {
+            html += '<div class="qh-quest"><div class="qh-titulo">' + escaparHtmlTexto(bloque.nombre) + '</div>';
+            bloque.visibles.forEach((m) => {
+                const nombreMision = recortarTexto(m[0], 46);
+                const descripcion = recortarTexto(m[1], 96);
+                html += '<div class="qh-paso"><b>' + escaparHtmlTexto(nombreMision) + '</b>' +
+                    (descripcion ? '<span>' + escaparHtmlTexto(descripcion) + '</span>' : '') + '</div>';
+            });
+            if (bloque.visibles.length < bloque.pendientes.length) {
+                html += '<div class="qh-mas">…</div>';
+            }
+            html += '</div>';
+        });
+        if (totalPendientes > mostrados) {
+            html += '<div class="qh-mas">+' + (totalPendientes - mostrados) + ' misión(es) más</div>';
+        }
+        completadas.forEach((nombre) => {
+            html += '<div class="qh-quest qh-completa"><div class="qh-titulo">✓ ' +
+                escaparHtmlTexto(nombre) + '</div></div>';
+        });
+        hud.innerHTML = html;
+        hud.hidden = false;
+        if (proximo !== null) {
+            this._hudMisionesTimer = setTimeout(() => {
+                this._hudMisionesTimer = null;
+                this._actualizarHudMisiones();
+            }, Math.max(0, proximo - ahora) + 30);
         }
     }
 
@@ -1297,6 +1447,7 @@ class Game {
         this.menuObjeto.cerrar();
         this.intercambio.cerrar();
         this.contenedor.cerrar();
+        this._detenerMisiones();
         limpiarPaneles();
         this.consola.limpiar();
         this.lateral.vipOlvidar();
@@ -1671,22 +1822,17 @@ function boot() {
     window.__jetyum = game;
     activarControlesMoviles(game);
 
-    // El diario de misiones se pide al abrir su ventana, y se refresca mientras está abierta.
+    // El diario de misiones se refresca solo cada 2 s mientras haya sesión (ver `_iniciarMisiones`);
+    // abrir su ventana pide además una actualización inmediata.
     const botonMisiones = document.querySelector('[data-ventana="misiones"]');
     if (botonMisiones) {
         botonMisiones.addEventListener('click', () => setTimeout(() => {
             const v = document.getElementById('ventana-misiones');
-            if (v && !v.hidden) {
+            if (v && !v.hidden && game.running) {
                 game.pedirMisiones();
             }
         }, 0));
     }
-    setInterval(() => {
-        const v = document.getElementById('ventana-misiones');
-        if (v && !v.hidden && game.running) {
-            game.pedirMisiones();
-        }
-    }, 5000);
 
     // USAR lo que llevas: clic derecho (o doble clic) sobre algo de tu mochila o de tu equipo
     // (comer, beber una poción). Sobre la MOCHILA PUESTA, abre o cierra su ventana (la regla de
@@ -2154,6 +2300,27 @@ async function urlDelMotor() {
 
 const CLAVE_CUENTA = 'jetyum.cuenta';
 
+/** Cuántas líneas de misión enseña como mucho el HUD compacto. */
+const HUD_MAX_PASOS = 4;
+
+function escaparHtmlTexto(texto) {
+    return String(texto === null || texto === undefined ? '' : texto)
+        .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+function recortarTexto(texto, maximo) {
+    const limpio = String(texto === null || texto === undefined ? '' : texto).replace(/\s+/g, ' ').trim();
+    return limpio.length > maximo ? limpio.slice(0, maximo - 1).trimEnd() + '…' : limpio;
+}
+
+function ocultarHudMisiones() {
+    const hud = document.getElementById('quest-hud');
+    if (hud) {
+        hud.hidden = true;
+        hud.innerHTML = '';
+    }
+}
+
 /**
  * EL DIARIO DE MISIONES: cada misión con sus pasos; lo terminado, tachado en verde. Lo calcula el
  * motor con los storages del jugador (las declaran los scripts con `type: 'quest'`).
@@ -2163,17 +2330,22 @@ function pintarMisiones(quests) {
     if (!cuerpo) {
         return;
     }
-    const escapar = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    if (!quests.length) {
+    const lista = Array.isArray(quests) ? quests : [];
+    if (!lista.length) {
         cuerpo.innerHTML = '<span class="vacio">Todavía no has empezado ninguna misión. Habla con la gente de la ciudad.</span>';
         return;
     }
-    cuerpo.innerHTML = quests.map(([nombre, terminada, misiones]) =>
-        '<details class="mision' + (terminada ? ' terminada' : '') + '" open><summary>' + escapar(nombre) +
-        (terminada ? ' ✓' : '') + '</summary>' +
-        misiones.map(([m, descripcion, hecha]) => '<div class="paso' + (hecha ? ' hecho' : '') + '">' +
-            '<b>' + escapar(m) + '</b>' + (descripcion ? '<br>' + escapar(descripcion) : '') + '</div>').join('') +
-        '</details>').join('');
+    cuerpo.innerHTML = lista.map((quest) => {
+        const [nombre, terminada, misiones] = Array.isArray(quest) ? quest : [String(quest || ''), false, []];
+        const pasos = Array.isArray(misiones) ? misiones : [];
+        return '<details class="mision' + (terminada ? ' terminada' : '') + '" open><summary>' +
+            escaparHtmlTexto(nombre) + (terminada ? ' ✓' : '') + '</summary>' +
+            pasos.map((mision) => {
+                const [m, descripcion, hecha] = Array.isArray(mision) ? mision : [String(mision || ''), '', false];
+                return '<div class="paso' + (hecha ? ' hecho' : '') + '"><b>' + escaparHtmlTexto(m) + '</b>' +
+                    (descripcion ? '<br>' + escaparHtmlTexto(descripcion) : '') + '</div>';
+            }).join('') + '</details>';
+    }).join('');
 }
 
 function mostrarErrorLogin(texto) {

@@ -5,8 +5,11 @@
  *
  * Original dialogue for Wukong Isle. The order of `keywords` matters: the
  * first matching entry wins, so greetings come first and the farewell comes
- * last among the entries that matter.
+ * last among the entries that matter. Greetings advance “The Tide Pearl”
+ * quest through the shared helper in `data/quests/tide.js`.
  */
+
+const tide = require('../../quests/tide.js');
 
 module.exports = {
 
@@ -22,7 +25,16 @@ module.exports = {
             words: ['hello', 'hi', 'hey', 'greetings', 'good morning', 'good day', 'morning', 'peace', 'salutations'],
             greeting: true,
             say: (npc, player) => {
-                npc.say('Welcome, ' + player.getName() + '. I am Elder Tamarin, keeper of the village stories. Ask me about the "village", the "regions", or "monsters" if you are heading out.');
+                const fallback = 'Welcome, ' + player.getName() +
+                    '. I am Elder Tamarin, keeper of the village stories. Ask me about the "village", the "regions", or "monsters" if you are heading out.';
+                npc.say(tide.elderGreetingText(player, fallback));
+            }
+        },
+        {
+            words: ['quest', 'quests', 'mission', 'missions', 'task', 'tide', 'tide pearl', 'pearl', 'elder', 'reward', 'rewards'],
+            say: (npc, player) => {
+                const fallback = 'Elder Tamarin: “The Tide Pearl is our village treasure. Ask me how you can help.”';
+                npc.say(tide.elderGreetingText(player, fallback));
             }
         },
         {

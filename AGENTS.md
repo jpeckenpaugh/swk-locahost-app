@@ -180,8 +180,8 @@ Before telling the user it is ready to test:
 
 1. `docker compose up -d --build` succeeds; `docker compose logs --tail=30` shows content loaded,
    `Sun Wukong` seeded (first run) and `jugadores: 0` after your browser session closes.
-2. `docker compose exec wukong node tools/test-wukong.mjs` → **23 PASS / 0 FAIL** and
-   `docker compose exec wukong node tools/verify-wukong-content.mjs` → **11 PASS / 0 FAIL** (or
+2. `docker compose exec wukong node tools/test-wukong.mjs` → **26 PASS / 0 FAIL** and
+   `docker compose exec wukong node tools/verify-wukong-content.mjs` → **17 PASS / 0 FAIL** (or
    more if you added checks).
 3. Browser smoke test at `http://localhost:8000/wukong/`:
    - auto-login lands as Sun Wukong on the island; picker overlay hidden;

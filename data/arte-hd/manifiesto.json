@@ -18,7 +18,7 @@
       ],
       "tamano": [
         384,
-        192
+        256
       ],
       "piezas": [
         {
@@ -204,6 +204,84 @@
               5
             ]
           ]
+        },
+        {
+          "id": 40007,
+          "nombre": "jungle moss",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 150
+            },
+            "fullGround": true,
+            "minimap": 28
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 150
+          },
+          "celdas": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 40008,
+          "nombre": "savanna grass",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 140
+            },
+            "fullGround": true,
+            "minimap": 43
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 140
+          },
+          "celdas": [
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 40009,
+          "nombre": "amber woodland",
+          "articulo": "",
+          "flags": {
+            "ground": {
+              "speed": 150
+            },
+            "fullGround": true,
+            "minimap": 29
+          },
+          "xml": {
+            "isGround": 1,
+            "groundSpeed": 150
+          },
+          "celdas": [
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ]
+          ]
         }
       ]
     },
@@ -216,7 +294,7 @@
       ],
       "tamano": [
         512,
-        256
+        512
       ],
       "piezas": [
         {
@@ -343,6 +421,130 @@
           "flags": {
             "notWalkable": true,
             "blockProjectile": true,
+            "minimap": 29,
+            "forceUse": true
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1,
+            "useable": 1
+          }
+        },
+        {
+          "id": 40108,
+          "nombre": "thatched hut",
+          "articulo": "a",
+          "celdas": [
+            [
+              2,
+              0
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 86
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40109,
+          "nombre": "village campfire",
+          "articulo": "a",
+          "celdas": [
+            [
+              2,
+              1
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "light": {
+              "level": 5,
+              "color": 215
+            },
+            "minimap": 29
+          },
+          "xml": {
+            "blocksSolid": 1
+          }
+        },
+        {
+          "id": 40110,
+          "nombre": "naga shrine",
+          "articulo": "a",
+          "celdas": [
+            [
+              2,
+              2
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 86
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40111,
+          "nombre": "webbed nest",
+          "articulo": "a",
+          "celdas": [
+            [
+              2,
+              3
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 52
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40112,
+          "nombre": "great beast den",
+          "articulo": "a",
+          "celdas": [
+            [
+              3,
+              0
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
+            "minimap": 86
+          },
+          "xml": {
+            "blocksSolid": 1,
+            "blocksProjectile": 1
+          }
+        },
+        {
+          "id": 40113,
+          "nombre": "pasture arch",
+          "articulo": "a",
+          "celdas": [
+            [
+              3,
+              1
+            ]
+          ],
+          "flags": {
+            "notWalkable": true,
+            "blockProjectile": true,
             "minimap": 29
           },
           "xml": {
@@ -383,7 +585,8 @@
             "slotType": "backpack",
             "isContainer": 1,
             "containerSize": 100,
-            "pickupable": 1
+            "pickupable": 1,
+            "description": "A sturdy traveler's pack with a jade clasp; it holds the treasures of the road."
           }
         },
         {
@@ -403,7 +606,8 @@
           "xml": {
             "weight": 100,
             "pickupable": 1,
-            "stackable": 1
+            "stackable": 1,
+            "description": "A sweet island peach. Right-click to eat; restores health."
           }
         },
         {
@@ -423,7 +627,8 @@
           "xml": {
             "weight": 100,
             "pickupable": 1,
-            "stackable": 1
+            "stackable": 1,
+            "description": "A ripe banana from the grove. Right-click to eat; restores a little health and mana."
           }
         },
         {
@@ -443,7 +648,8 @@
           "xml": {
             "weight": 10,
             "pickupable": 1,
-            "stackable": 1
+            "stackable": 1,
+            "description": "A square-holed jade coin, the everyday currency of Wukong Isle."
           }
         },
         {
@@ -456,8 +662,14 @@
               0
             ]
           ],
-          "flags": {},
-          "xml": {}
+          "flags": {
+            "container": true
+          },
+          "xml": {
+            "isContainer": 1,
+            "containerSize": 8,
+            "description": "What remains of a fallen creature. Right-click to search it for jade coins."
+          }
         },
         {
           "id": 40301,
@@ -476,7 +688,8 @@
             "weight": 800,
             "armor": 2,
             "slotType": "head",
-            "pickupable": 1
+            "pickupable": 1,
+            "description": "A slender golden band chased with cloud-scrolls. Grants +2 Armor."
           }
         },
         {
@@ -496,7 +709,8 @@
             "weight": 5000,
             "armor": 6,
             "slotType": "body",
-            "pickupable": 1
+            "pickupable": 1,
+            "description": "Interlocked golden scales over crimson cloth, light enough for a monkey on the move. Grants +6 Armor."
           }
         },
         {
@@ -516,7 +730,8 @@
             "weight": 2500,
             "armor": 3,
             "slotType": "legs",
-            "pickupable": 1
+            "pickupable": 1,
+            "description": "A bold tiger-pelt kilt whose striped hide turns claws and thorns aside. Grants +3 Armor."
           }
         },
         {
@@ -536,7 +751,8 @@
             "weight": 1200,
             "armor": 2,
             "slotType": "feet",
-            "pickupable": 1
+            "pickupable": 1,
+            "description": "Soft boots stitched with cloud-white soles; every step feels a little lighter. Grants +2 Armor."
           }
         },
         {
@@ -556,7 +772,8 @@
             "weight": 150,
             "armor": 1,
             "slotType": "necklace",
-            "pickupable": 1
+            "pickupable": 1,
+            "description": "A loop of river jade with a red tassel, warm to the touch and steadying in danger. Grants +1 Armor."
           }
         },
         {
@@ -578,7 +795,8 @@
             "defense": 10,
             "weaponType": "club",
             "slotType": "hand",
-            "pickupable": 1
+            "pickupable": 1,
+            "description": "The Ruyi staff: a red-gold banded rod that strikes hard and guards its bearer. Attack +20, Defense +10."
           }
         },
         {
@@ -598,7 +816,8 @@
             "weight": 1500,
             "defense": 10,
             "weaponType": "shield",
-            "pickupable": 1
+            "pickupable": 1,
+            "description": "A green-and-gold calabash that turns blows aside. Right-click to sip a restoring draught (once per minute). Defense +10."
           }
         },
         {
@@ -620,7 +839,48 @@
             "attack": 3,
             "pickupable": 1,
             "stackable": 1,
-            "slotType": "ammo"
+            "slotType": "ammo",
+            "description": "Smooth river pebbles for the ammunition slot. Their weight adds a little sting to each strike. Attack +3."
+          }
+        },
+        {
+          "id": 40309,
+          "nombre": "tide pearl",
+          "articulo": "a",
+          "celdas": [
+            [
+              3,
+              1
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 50,
+            "pickupable": 1,
+            "description": "A luminous pearl wrested from the northern shallows. Its pale blue glow hums like the tide; Elder Tamarin will know its worth."
+          }
+        },
+        {
+          "id": 40310,
+          "nombre": "sunforged circlet",
+          "articulo": "a",
+          "celdas": [
+            [
+              3,
+              2
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 900,
+            "armor": 5,
+            "slotType": "head",
+            "pickupable": 1,
+            "description": "A circlet warmed in golden sunlight, its openwork halo steadying the mind. Grants +5 Armor."
           }
         }
       ]

@@ -27,6 +27,8 @@ const { MonsterAI } = require('../engine/world/ai.js');
 const { Monster } = require('../engine/world/creature.js');
 const { Combat } = require('../engine/world/combat.js');
 const { reglas } = require('../engine/world/reglas.js');
+const { ScriptRegistry } = require('../engine/scripting/registry.js');
+const { EFECTO } = require('../shared/js/efectos.mjs');
 const config = require('../config.js');
 
 const passed = [];
@@ -131,14 +133,136 @@ function matchesWords(keywordWords, words) {
     });
 }
 
-function replyFor(module, word) {
+let nextFakePlayerId = 1000;
+
+/**
+ * A self-contained fake player wrapper for content checks: storages, items,
+ * health/mana, messages, effects and money all recorded on `_state`.
+ */
+function createFakePlayer(options) {
+    const o = options || {};
+    const state = {
+        id: o.id === undefined ? nextFakePlayerId++ : Number(o.id),
+        name: o.name || 'Sun Wukong',
+        health: o.health === undefined ? 100 : Number(o.health),
+        maxHealth: o.maxHealth === undefined ? 100 : Number(o.maxHealth),
+        mana: o.mana === undefined ? 50 : Number(o.mana),
+        maxMana: o.maxMana === undefined ? 50 : Number(o.maxMana),
+        position: { x: 48, y: 48, z: 7 },
+        storages: new Map(),
+        items: new Map(),
+        money: 0,
+        full: o.full === true,
+        failAddIds: new Set(o.failAddIds || []),
+        messages: [],
+        effects: [],
+        said: [],
+        cancels: [],
+        removed: [],
+        added: [],
+        failedAdds: [],
+        moneyAdded: []
+    };
+    if (o.storages) {
+        Object.entries(o.storages).forEach(([key, value]) => state.storages.set(String(key), value));
+    }
+    if (o.items) {
+        Object.entries(o.items).forEach(([key, value]) => state.items.set(Number(key), Number(value)));
+    }
+    const player = {
+        _state: state,
+        storages: state.storages,
+        getId() { return state.id; },
+        getName() { return state.name; },
+        isPlayer() { return true; },
+        isMonster() { return false; },
+        getPosition() { return { x: state.position.x, y: state.position.y, z: state.position.z }; },
+        __setPosition(x, y, z) { state.position = { x: x, y: y, z: z === undefined ? state.position.z : z }; return player; },
+        getHealth() { return state.health; },
+        getMaxHealth() { return state.maxHealth; },
+        getMana() { return state.mana; },
+        getMaxMana() { return state.maxMana; },
+        addHealth(amount) {
+            const n = Number(amount) || 0;
+            state.health = Math.max(0, Math.min(state.maxHealth, state.health + n));
+            return state.health;
+        },
+        addMana(amount) {
+            const n = Number(amount) || 0;
+            state.mana = Math.max(0, Math.min(state.maxMana, state.mana + n));
+            return state.mana;
+        },
+        getStorageValue(key) {
+            const k = String(key);
+            return state.storages.has(k) ? state.storages.get(k) : null;
+        },
+        setStorageValue(key, value) {
+            state.storages.set(String(key), value);
+            return true;
+        },
+        getItemCount(typeId) {
+            return state.items.get(Number(typeId)) || 0;
+        },
+        addItem(typeId, count) {
+            const id = Number(typeId);
+            const n = count === undefined ? 1 : Math.max(1, Number(count) || 1);
+            if (state.full || state.failAddIds.has(id)) {
+                state.failedAdds.push({ typeId: id, count: n });
+                return { ok: false, reason: 'backpackFull' };
+            }
+            state.items.set(id, (state.items.get(id) || 0) + n);
+            state.added.push({ typeId: id, count: n });
+            return { ok: true };
+        },
+        removeItem(typeId, count) {
+            const id = Number(typeId);
+            const n = count === undefined ? 1 : Math.max(1, Number(count) || 1);
+            const current = state.items.get(id) || 0;
+            if (current < n) {
+                return false;
+            }
+            if (current === n) {
+                state.items.delete(id);
+            } else {
+                state.items.set(id, current - n);
+            }
+            state.removed.push({ typeId: id, count: n });
+            return true;
+        },
+        addMoney(amount) {
+            const n = Number(amount) || 0;
+            state.money += n;
+            state.moneyAdded.push(n);
+            return true;
+        },
+        sendTextMessage(message) {
+            state.messages.push(String(message));
+            return player;
+        },
+        sendMagicEffect(effect) {
+            state.effects.push(effect);
+            return player;
+        },
+        say(message) {
+            state.said.push(String(message));
+            return player;
+        },
+        sendCancelMessage(message) {
+            state.cancels.push(String(message));
+            return player;
+        }
+    };
+    return player;
+}
+
+function replyFor(module, word, player) {
     const tokens = tokenize(word);
     const entry = module.keywords.find((k) => matchesWords(k.words, tokens));
     assert(entry, module.name + ' has no keyword matching "' + word + '"');
     let said = '';
     const fakeNpc = { say: (text) => { said += String(text) + ' '; } };
-    const fakePlayer = { name: 'Sun Wukong', getName: () => 'Sun Wukong' };
-    entry.say(fakeNpc, fakePlayer, tokens);
+    const who = player || createFakePlayer();
+    entry.say(fakeNpc, who, tokens);
     assert(said.trim().length > 0, module.name + ' gave empty reply for "' + word + '"');
     return said.toLowerCase();
 }
@@ -529,6 +653,494 @@ check('seed-wukong: equipo completo, idempotente y repara base antigua', () => {
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true });
     }
+});
+
+// ---------------------------------------------------------------------------
+// Consumables & signposts
+// ---------------------------------------------------------------------------
+function fakeItem(id, attributes) {
+    const attrs = attributes || {};
+    return {
+        id: Number(id),
+        removed: 0,
+        getId() { return this.id; },
+        getAttribute(key) { return attrs[key]; },
+        remove(count) { this.removed += Number(count) || 0; return true; }
+    };
+}
+
+check('consumibles: melocotón, plátano y calabaza mágica', () => {
+    const consumables = require('../data/scripts/actions/consumables.js');
+    eq(consumables.type, 'action', 'consumables type');
+    eq(JSON.stringify(consumables.ids), JSON.stringify([40202, 40203, 40307]), 'consumables ids');
+    assert(!fs.existsSync(path.join(ROOT, 'data/scripts/actions/comida.js')), 'comida.js must not exist');
+    const oldGame = globalThis.Game;
+    let now = 10000;
+    globalThis.Game = { now: () => now };
+    try {
+        // Peach
+        const p = createFakePlayer({ id: 5001, health: 100, maxHealth: 100 });
+        const peachFull = fakeItem(40202);
+        assert(consumables.onUse(p, peachFull) === true, 'peach full returns true');
+        eq(p._state.cancels[0], 'You are already full of health.', 'peach full cancel');
+        eq(peachFull.removed, 0, 'peach full not consumed');
+        p._state.health = 50;
+        p._state.cancels.length = 0;
+        const peach = fakeItem(40202);
+        assert(consumables.onUse(p, peach) === true, 'peach damaged returns true');
+        eq(p._state.health, 85, 'peach heals 35');
+        eq(peach.removed, 1, 'peach consumed');
+        eq(p._state.said[0], 'Sweet and restoring.', 'peach say');
+        eq(p._state.effects[0], EFECTO.MAGIA_AZUL, 'peach effect');
+        p._state.health = 90;
+        const peachCap = fakeItem(40202);
+        consumables.onUse(p, peachCap);
+        eq(p._state.health, 100, 'peach caps at max health');
+        eq(peachCap.removed, 1, 'peach cap consumed');
+
+        // Banana
+        const b = createFakePlayer({ id: 5002, health: 100, maxHealth: 100, mana: 50, maxMana: 50 });
+        const bananaFull = fakeItem(40203);
+        assert(consumables.onUse(b, bananaFull) === true, 'banana full returns true');
+        eq(bananaFull.removed, 0, 'banana full not consumed');
+        assert(b._state.cancels.length === 1, 'banana full cancel message');
+        b._state.health = 90;
+        b._state.mana = 20;
+        b._state.cancels.length = 0;
+        const banana = fakeItem(40203);
+        assert(consumables.onUse(b, banana) === true, 'banana damaged returns true');
+        eq(b._state.health, 100, 'banana heals 20');
+        eq(b._state.mana, 30, 'banana restores 10 mana');
+        eq(banana.removed, 1, 'banana consumed');
+        eq(b._state.said[0], 'A ripe, energizing bite.', 'banana say');
+        eq(b._state.effects[0], EFECTO.MAGIA_AZUL, 'banana effect');
+        b._state.health = 100;
+        b._state.mana = 20;
+        const bananaMana = fakeItem(40203);
+        consumables.onUse(b, bananaMana);
+        eq(b._state.health, 100, 'banana health stays full');
+        eq(b._state.mana, 30, 'banana still restores mana when health full');
+        eq(bananaMana.removed, 1, 'banana mana-only consumed');
+
+        // Magic gourd
+        const g = createFakePlayer({ id: 5003, health: 30, maxHealth: 100 });
+        const gourd = fakeItem(40307);
+        now = 10000;
+        assert(consumables.onUse(g, gourd) === true, 'gourd returns true');
+        eq(g._state.health, 70, 'gourd heals 40');
+        eq(gourd.removed, 0, 'gourd not consumed');
+        eq(g._state.said[0], 'The gourd\'s draught warms you.', 'gourd say');
+        eq(g._state.effects[0], EFECTO.MAGIA_AZUL, 'gourd effect');
+        g._state.health = 30;
+        g._state.cancels.length = 0;
+        g._state.said.length = 0;
+        assert(consumables.onUse(g, gourd) === true, 'gourd cooldown returns true');
+        eq(g._state.health, 30, 'gourd cooldown does not heal');
+        eq(g._state.cancels[0], 'The gourd needs a moment to refill.', 'gourd cooldown message');
+        now = 70000;
+        g._state.cancels.length = 0;
+        assert(consumables.onUse(g, gourd) === true, 'gourd after cooldown returns true');
+        eq(g._state.health, 70, 'gourd heals after 60s');
+        g._state.health = 100;
+        g._state.cancels.length = 0;
+        now = 200000;
+        consumables.onUse(g, gourd);
+        eq(g._state.cancels[0], 'You are already full of health.', 'gourd full health cancel');
+        const gOther = createFakePlayer({ id: 5004, health: 20, maxHealth: 100 });
+        now = 10000;
+        consumables.onUse(gOther, fakeItem(40307));
+        eq(gOther._state.health, 60, 'gourd cooldown is per player');
+
+        // Minimal mock without optional message/effect methods does not crash.
+        const minimal = {
+            health: 10, maxHealth: 100,
+            getHealth() { return this.health; },
+            getMaxHealth() { return this.maxHealth; },
+            addHealth(n) { this.health = Math.min(this.maxHealth, this.health + n); }
+        };
+        const minimalItem = {
+            id: 40202,
+            getHealth: null,
+            getId() { return 40202; },
+            remove() { return true; }
+        };
+        assert(consumables.onUse(minimal, minimalItem) === true, 'minimal peach mock handles');
+        eq(minimal.health, 45, 'minimal peach heals');
+        return 'peach, banana and 60s gourd OK';
+    } finally {
+        globalThis.Game = oldGame;
+        if (oldGame === undefined) {
+            delete globalThis.Game;
+        }
+    }
+});
+
+check('signposts: lee text, description y fallback', () => {
+    const signpost = require('../data/scripts/actions/signpost.js');
+    eq(signpost.type, 'action', 'signpost type');
+    eq(JSON.stringify(signpost.ids), JSON.stringify([40107]), 'signpost ids');
+    const p = createFakePlayer({ id: 5100 });
+    const sign = fakeItem(40107, { text: 'Wukong Village: north to the beach.' });
+    assert(signpost.onUse(p, sign) === true, 'sign use true');
+    eq(p._state.messages[0], 'The sign reads: Wukong Village: north to the beach.', 'sign text');
+    signpost.onUse(p, fakeItem(40107, { description: 'An old wooden marker.' }));
+    eq(p._state.messages[1], 'The sign reads: An old wooden marker.', 'sign description fallback');
+    signpost.onUse(p, fakeItem(40107, {}));
+    eq(p._state.messages[2], 'The sign reads: The weathered sign is illegible.', 'sign illegible fallback');
+    return 'signpost text/description/fallback OK';
+});
+
+// ---------------------------------------------------------------------------
+// Quest definition, helper, events, NPCs
+// ---------------------------------------------------------------------------
+check('misión The Tide Pearl: definición, misiones y diario', () => {
+    const def = require('../data/scripts/quests/tide_pearl.js');
+    eq(def.type, 'quest', 'quest type');
+    eq(def.name, 'The Tide Pearl', 'quest name');
+    eq(def.storage, 'tide.quest', 'quest storage');
+    eq(def.startValue, 1, 'quest startValue');
+    eq(def.missions.length, 6, 'mission count');
+    const expected = [
+        ['Wake the Village', 'tide.village', 3],
+        ['Serpents in the Grass', 'tide.snakes', 3],
+        ['Stingers in the Dunes', 'tide.scorpions', 2],
+        ['Shadows in the Weave', 'tide.spiders', 1],
+        ['The Stolen Tide Pearl', 'tide.pearl', 1],
+        ['Return to Elder Tamarin', 'tide.done', 1]
+    ];
+    expected.forEach(([name, storage, end], i) => {
+        const m = def.missions[i];
+        eq(m.name, name, 'mission ' + i + ' name');
+        eq(m.storage, storage, 'mission ' + i + ' storage');
+        eq(m.startValue, 0, 'mission ' + i + ' startValue');
+        eq(m.endValue, end, 'mission ' + i + ' endValue');
+        const text = typeof m.description === 'function' ? m.description(0) : m.description;
+        assert(typeof text === 'string' && text.length > 0, 'mission ' + i + ' description');
+    });
+    const villageText = def.missions[0].description(2);
+    assert(villageText.includes('Speak with Elder Tamarin, Keeper Mango and Pip in Wukong Village.'), 'village description');
+    assert(villageText.includes('Met 2 of 3'), 'village count in description: ' + villageText);
+    eq(def.missions[4].description, 'Recover the Tide Pearl from the naga and crabs on the north beach.', 'pearl description');
+    eq(def.missions[5].description, 'Bring the Tide Pearl back to Elder Tamarin in Wukong Village.', 'done description');
+
+    const fakeRegistry = {
+        defs: [],
+        register(definition) {
+            this.defs.push(definition);
+            return { kind: definition.type, count: 1 };
+        }
+    };
+    const loaded = loadContent(fakeRegistry, {
+        directories: [path.join(ROOT, 'data/scripts')],
+        rootDir: ROOT,
+        logger: { debug() {}, warning() {}, error() {} },
+        onError: 'abort',
+        verbose: false
+    });
+    eq(loaded.byKind.quest, 1, 'loaded quests');
+    eq(loaded.byKind.action, 2, 'loaded action modules');
+    eq(loaded.byKind.event, 2, 'loaded event definitions');
+    eq(loaded.byKind.globalevent, 1, 'loaded globalevent definitions');
+    assert(fakeRegistry.defs.some((d) => d.type === 'quest' && d.name === 'The Tide Pearl'), 'quest registered');
+
+    const registry = new ScriptRegistry({
+        world: { npcTypes: new Map(), monsterTypes: new Map() },
+        logger: { debug() {}, warning() {}, error() {} }
+    });
+    registry.register(def, 'data/scripts/quests/tide_pearl.js');
+    const p = createFakePlayer({ storages: { 'tide.quest': 1, 'tide.village': 0 } });
+    let log = registry.questLog(p);
+    eq(log.length, 1, 'quest appears in diary');
+    eq(log[0].name, 'The Tide Pearl', 'diary name');
+    eq(log[0].completed, false, 'diary not complete');
+    eq(log[0].missions.length, 1, 'only first mission visible');
+    eq(log[0].missions[0].name, 'Wake the Village', 'first visible mission');
+    assert(log[0].missions[0].description.includes('Met 0 of 3'), 'diary count');
+    p._state.storages.set('tide.village', 3);
+    p._state.storages.set('tide.snakes', 3);
+    p._state.storages.set('tide.scorpions', 2);
+    p._state.storages.set('tide.spiders', 1);
+    p._state.storages.set('tide.pearl', 1);
+    p._state.storages.set('tide.done', 1);
+    log = registry.questLog(p);
+    eq(log[0].completed, true, 'diary complete when all missions done');
+    eq(log[0].missions.length, 6, 'all missions visible');
+    return '6 missions + diary OK';
+});
+
+check('flujo de la misión: login, aldea, sur, perla, entrega y recompensa', () => {
+    const tide = require('../data/quests/tide.js');
+    const events = require('../data/scripts/events/tide_pearl.js');
+    assert(Array.isArray(events) && events.length === 2, 'event module exports 2 events');
+    const login = events.find((e) => e.type === 'event' && e.event === 'login');
+    const kill = events.find((e) => e.type === 'event' && e.event === 'kill');
+    assert(login && kill, 'login/kill events missing');
+    const monster = (name) => ({ getName: () => name });
+
+    const player = createFakePlayer({ id: 5200 });
+    assert(login.onLogin(player) === true, 'login returns true');
+    eq(player.getStorageValue('tide.quest'), 1, 'quest started on login');
+    eq(player.getStorageValue('tide.village'), 0, 'village starts at 0');
+    assert(player._state.messages.some((m) => m.includes('New quest: “The Tide Pearl”. Speak with the villagers of Wukong Village.')), 'new quest message');
+    login.onLogin(player);
+    eq(player._state.messages.filter((m) => m.includes('New quest:')).length, 1, 'login does not re-announce');
+    eq(player.getStorageValue('tide.village'), 0, 'login does not reset village');
+
+    // Kills before the village is awake do not count.
+    eq(tide.onMonsterKill(player, 'Snake'), false, 'pre-village snake ignored');
+    eq(player.getStorageValue('tide.snakes'), null, 'pre-village snakes stay null');
+
+    // Elder greeting meets the elder and points to the remaining villagers.
+    let text = tide.elderGreetingText(player, 'fallback');
+    eq(player.getStorageValue('tide.met.elder'), 1, 'elder met');
+    eq(player.getStorageValue('tide.village'), 1, 'elder counted');
+    assert(text.toLowerCase().includes('mango') && text.toLowerCase().includes('pip'), 'elder asks for Mango/Pip: ' + text);
+    const again = tide.elderGreetingText(player, 'fallback');
+    eq(player.getStorageValue('tide.village'), 1, 'elder counted once');
+    assert(again.toLowerCase().includes('mango'), 'repeat greeting still points to Mango');
+
+    let meet = tide.meetVillager(player, 'mango');
+    assert(meet.met === true && meet.count === 2 && meet.villageComplete === false, 'mango meet');
+    meet = tide.meetVillager(player, 'mango');
+    assert(meet.met === false && meet.count === 2, 'mango not double counted');
+    meet = tide.meetVillager(player, 'pip');
+    assert(meet.met === true && meet.count === 3 && meet.villageComplete === true, 'pip completes village');
+    eq(player.getStorageValue('tide.snakes'), 0, 'snakes open at 0');
+    eq(player.getStorageValue('tide.scorpions'), 0, 'scorpions open at 0');
+    eq(player.getStorageValue('tide.spiders'), 0, 'spiders open at 0');
+    assert(player._state.messages.some((m) => m.includes('Elder Tamarin: “The southern wilds have grown bold. Cull the serpents, scorpions and spiders there.”')), 'south unlock message');
+
+    // Southern kills through the kill event.
+    [1, 2, 3, 3].forEach((expected) => {
+        assert(kill.onKill(player, monster('Snake')) === true, 'snake kill handled');
+        eq(player.getStorageValue('tide.snakes'), expected, 'snake count capped');
+    });
+    [1, 2, 2].forEach((expected) => {
+        kill.onKill(player, monster('Scorpion'));
+        eq(player.getStorageValue('tide.scorpions'), expected, 'scorpion count capped');
+    });
+    assert(tide.southProgress(player).done === false, 'south not done before spider');
+    kill.onKill(player, monster('Spider'));
+    eq(player.getStorageValue('tide.spiders'), 1, 'spider counted');
+    const south = tide.southProgress(player);
+    assert(south.snakes === 3 && south.scorpions === 2 && south.spiders === 1 && south.done === true, 'south done');
+    eq(player.getStorageValue('tide.pearl'), 0, 'pearl objective opens');
+    assert(player._state.messages.some((m) => m === 'The southern wilds are quieter. A naga or crab on the north beach may hold the stolen Tide Pearl.'), 'pearl unlock message');
+    assert(kill.onKill(player, monster('Pig')) === true, 'irrelevant kill accepted by event');
+    eq(player.getStorageValue('tide.pearl'), 0, 'irrelevant kill does not advance pearl');
+
+    // Naga grants the Tide Pearl, once.
+    const effectsBefore = player._state.effects.length;
+    assert(kill.onKill(player, monster('Naga')) === true, 'naga kill handled');
+    eq(player.getItemCount(40309), 1, 'pearl granted');
+    eq(player.getStorageValue('tide.pearl'), 1, 'pearl storage set');
+    eq(player.getStorageValue('tide.done'), 0, 'done objective opened');
+    assert(player._state.effects.length > effectsBefore && player._state.effects.includes(EFECTO.MAGIA_AZUL), 'pearl effect');
+    assert(player._state.messages.some((m) => m === 'A luminous Tide Pearl tumbles free! Return it to Elder Tamarin.'), 'pearl message');
+    assert(player._state.messages.some((m) => m.includes('The Tide Pearl is not lost') || m.includes('southern wilds')), 'quest messages present');
+    kill.onKill(player, monster('Naga'));
+    eq(player.getItemCount(40309), 1, 'second naga does not duplicate pearl');
+
+    // Missing pearl reminder.
+    player.removeItem(40309, 1);
+    eq(player.getItemCount(40309), 0, 'pearl removed for reminder test');
+    text = tide.elderGreetingText(player, 'fallback');
+    assert(text.includes('Bring the Tide Pearl'), 'missing pearl reminder: ' + text);
+    eq(player.getItemCount(40310), 0, 'no reward without pearl');
+    eq(player._state.money, 0, 'no money without pearl');
+
+    // Turn in to Elder: pearl consumed, circlet + 15 coins, done=1.
+    player.addItem(40309, 1);
+    const effectsBeforeTurnIn = player._state.effects.length;
+    const thanks = tide.elderGreetingText(player, 'fallback');
+    eq(player.getItemCount(40309), 0, 'pearl removed on turn-in');
+    eq(player.getItemCount(40310), 1, 'circlet reward received');
+    eq(player._state.money, 15, '15 jade coins reward');
+    eq(player.getStorageValue('tide.done'), 1, 'done storage set');
+    assert(player._state.effects.length > effectsBeforeTurnIn && player._state.effects.includes(EFECTO.MAGIA_AZUL), 'turn-in effect');
+    assert(player._state.messages.some((m) => m === 'Quest complete: “The Tide Pearl”. You receive the Sunforged Circlet and 15 jade coins.'), 'completion message');
+    assert(/circlet|Tide Pearl/i.test(thanks), 'thank-you text');
+    assert(!/undefined|NaN/.test(thanks), 'thank-you has no undefined values');
+
+    // No duplicate reward on repeated greeting / quest questions.
+    const repeat = tide.elderGreetingText(player, 'fallback');
+    assert(repeat.length > 0, 'repeat greeting text');
+    eq(player.getItemCount(40310), 1, 'circlet not duplicated');
+    eq(player._state.money, 15, 'money not duplicated');
+    eq(player.getItemCount(40309), 0, 'pearl stays consumed');
+
+    // Pack full when the pearl should drop: message asks for room and retries next kill.
+    const p2 = createFakePlayer({ id: 5201 });
+    login.onLogin(p2);
+    tide.meetVillager(p2, 'elder');
+    tide.meetVillager(p2, 'mango');
+    tide.meetVillager(p2, 'pip');
+    for (let i = 0; i < 3; i += 1) tide.onMonsterKill(p2, 'Snake');
+    for (let i = 0; i < 2; i += 1) tide.onMonsterKill(p2, 'Scorpion');
+    tide.onMonsterKill(p2, 'Spider');
+    p2._state.full = true;
+    assert(kill.onKill(p2, monster('Crab')) === true, 'pack full crab handled');
+    eq(p2.getStorageValue('tide.pearl'), 0, 'pearl stays pending when pack full');
+    assert(p2._state.messages.some((m) => /backpack is full/i.test(m) && /room/i.test(m)), 'pack full message asks for room');
+    p2._state.full = false;
+    kill.onKill(p2, monster('Crab'));
+    eq(p2.getItemCount(40309), 1, 'pearl granted on retry');
+    eq(p2.getStorageValue('tide.pearl'), 1, 'pearl storage set on retry');
+
+    // Pack full when reward circlet is given: mention it gracefully.
+    tide.meetVillager(p2, 'elder');
+    p2._state.failAddIds.add(40310);
+    const fullRewardText = tide.elderGreetingText(p2, 'fallback');
+    assert(/backpack is full|full/i.test(fullRewardText) || p2._state.messages.some((m) => /backpack is full/i.test(m)), 'pack full reward mention');
+    eq(p2.getStorageValue('tide.done'), 1, 'quest completed even if circlet packed full');
+
+    // Hint helper covers all stages.
+    const p3 = createFakePlayer({ id: 5202 });
+    assert(tide.hintFor(p3, 'mango').toLowerCase().includes('tide pearl'), 'inactive hint');
+    login.onLogin(p3);
+    assert(tide.hintFor(p3, 'pip').toLowerCase().includes('tide pearl'), 'village hint');
+    tide.meetVillager(p3, 'elder');
+    tide.meetVillager(p3, 'mango');
+    tide.meetVillager(p3, 'pip');
+    assert(tide.hintFor(p3, 'mango').toLowerCase().includes('southern'), 'south hint');
+    for (let i = 0; i < 3; i += 1) tide.onMonsterKill(p3, 'Snake');
+    for (let i = 0; i < 2; i += 1) tide.onMonsterKill(p3, 'Scorpion');
+    tide.onMonsterKill(p3, 'Spider');
+    assert(tide.hintFor(p3, 'pip').toLowerCase().includes('north'), 'north hint');
+    p3.addItem(40309, 1);
+    p3.setStorageValue('tide.pearl', 1);
+    p3.setStorageValue('tide.done', 0);
+    assert(tide.hintFor(p3, 'pip').toLowerCase().includes('elder tamarin'), 'return hint');
+
+    return 'login → village → south → pearl → turn-in + retries OK';
+});
+
+check('regiones: clasificación, aviso inicial y cambios', () => {
+    const regions = require('../data/scripts/globalevents/regions.js');
+    eq(regions.type, 'globalevent', 'regions type');
+    eq(regions.name, 'regions', 'regions name');
+    eq(regions.event, 'think', 'regions event');
+    eq(regions.interval, 1000, 'regions interval');
+    assert(typeof regions.onThink === 'function', 'regions onThink');
+    const cases = [
+        [48, 48, 'Wukong Village'],
+        [58, 38, 'Wukong Village'],
+        [48, 32, 'North Beach'],
+        [90, 10, 'North Beach'],
+        [10, 64, 'Southern Wilds'],
+        [90, 64, 'Southern Wilds'],
+        [64, 40, 'East Meadow'],
+        [32, 40, 'West Woods'],
+        [48, 36, 'Island Paths'],
+        [59, 48, 'Island Paths']
+    ];
+    cases.forEach(([x, y, expected]) => {
+        eq(regions.regionAt(x, y), expected, 'region at ' + x + ',' + y);
+    });
+    const oldGame = globalThis.Game;
+    const p = createFakePlayer({ id: 5300 });
+    p.__setPosition(48, 48, 7);
+    globalThis.Game = { getPlayers: () => [p] };
+    try {
+        regions.onThink();
+        eq(p._state.messages.length, 1, 'first tick announces once');
+        eq(p._state.messages[0], 'Entering: Wukong Village', 'first region message');
+        eq(p.getStorageValue('region.current'), 'Wukong Village', 'region.current stored');
+        regions.onThink();
+        eq(p._state.messages.length, 1, 'same region does not repeat');
+        p.__setPosition(70, 20, 7);
+        regions.onThink();
+        eq(p._state.messages.length, 2, 'region change announces');
+        eq(p._state.messages[1], 'Entering: North Beach', 'north message');
+        eq(p.getStorageValue('region.current'), 'North Beach', 'region current updated');
+        regions.onThink();
+        eq(p._state.messages.length, 2, 'north does not repeat');
+        p.__setPosition(70, 40, 7);
+        regions.onThink();
+        eq(p._state.messages[2], 'Entering: East Meadow', 'east message');
+        p.__setPosition(20, 40, 7);
+        regions.onThink();
+        eq(p._state.messages[3], 'Entering: West Woods', 'west message');
+        p.__setPosition(80, 70, 7);
+        regions.onThink();
+        eq(p._state.messages[4], 'Entering: Southern Wilds', 'south message');
+        p.__setPosition(48, 36, 7);
+        regions.onThink();
+        eq(p._state.messages[5], 'Entering: Island Paths', 'paths message');
+
+        // Missing methods must not crash and must not spam unrelated players.
+        const inert = { getId: () => 5301 };
+        const inert2 = { getId: () => 5302, getPosition: () => null };
+        globalThis.Game = { getPlayers: () => [inert, inert2, p] };
+        regions.onThink();
+        eq(p._state.messages.length, 6, 'inert players do not spam');
+    } finally {
+        globalThis.Game = oldGame;
+        if (oldGame === undefined) {
+            delete globalThis.Game;
+        }
+    }
+    return '6 regions + one-shot messages OK';
+});
+
+check('NPC: saludo cuenta una vez, usa getName y keywords de misión', () => {
+    const tide = require('../data/quests/tide.js');
+    const ORDER = [
+        ['Elder Tamarin', require('../data/npc/village/elder-tamarin.js'), 'elder'],
+        ['Keeper Mango', require('../data/npc/village/keeper-mango.js'), 'mango'],
+        ['Pip', require('../data/npc/village/pip.js'), 'pip']
+    ];
+    const say = (entry, player) => {
+        let said = '';
+        entry.say({ say: (text) => { said += String(text) + ' '; } }, player, []);
+        return said.toLowerCase();
+    };
+    const player = createFakePlayer({ id: 5400 });
+    tide.ensureQuest(player);
+    ORDER.forEach(([name, mod, key], index) => {
+        const greeting = mod.keywords[0];
+        assert(greeting.greeting === true, name + ' greeting flag');
+        const first = say(greeting, player);
+        assert(first.length > 0, name + ' greeting text');
+        eq(player.getStorageValue('tide.village'), index + 1, name + ' increments village once');
+        eq(player.getStorageValue('tide.met.' + key), 1, name + ' met flag');
+        const second = say(greeting, player);
+        assert(second.length > 0, name + ' repeat greeting text');
+        eq(player.getStorageValue('tide.village'), index + 1, name + ' repeat greeting does not count');
+        assert(first.includes('tide pearl') || first.includes('south') || first.includes('north'), name + ' greeting mentions quest/direction');
+    });
+    assert(player._state.messages.some((m) => m.includes('Cull the serpents, scorpions and spiders there.')), 'third greeting unlocks south');
+    eq(player.getStorageValue('tide.village'), 3, 'village complete after 3 greetings');
+    // Quest keywords exist on all three and are state-aware.
+    const states = [
+        createFakePlayer({ id: 5401, storages: { 'tide.quest': 1, 'tide.village': 0 } }),
+        createFakePlayer({
+            id: 5402,
+            storages: {
+                'tide.quest': 1, 'tide.village': 3, 'tide.met.elder': 1, 'tide.met.mango': 1, 'tide.met.pip': 1,
+                'tide.snakes': 0, 'tide.scorpions': 0, 'tide.spiders': 0
+            }
+        }),
+        createFakePlayer({
+            id: 5403,
+            storages: {
+                'tide.quest': 1, 'tide.village': 3, 'tide.met.elder': 1, 'tide.met.mango': 1, 'tide.met.pip': 1,
+                'tide.snakes': 3, 'tide.scorpions': 2, 'tide.spiders': 1, 'tide.pearl': 0
+            }
+        })
+    ];
+    for (const [name, mod] of ORDER) {
+        for (const word of ['quest', 'tide', 'pearl', 'elder', 'reward']) {
+            const entry = mod.keywords.find((k) => matchesWords(k.words, [word]));
+            assert(entry, name + ' missing keyword ' + word);
+            for (const st of states) {
+                const out = say(entry, st);
+                assert(out.length > 0, name + ' empty reply for ' + word);
+                assert(out.includes('tide pearl') || out.includes('circlet'), name + ' reply should mention quest: ' + out);
+            }
+        }
+    }
+    return 'one-time meetings + quest keywords OK';
 });
 
 console.log('');

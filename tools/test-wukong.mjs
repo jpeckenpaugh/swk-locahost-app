@@ -44,20 +44,35 @@ const config = require('../config.js');
 const { generarIsla } = await import('../tools/generar-isla.mjs');
 
 const AGUA = 40001;
-const IDS_CONTRATO_SUELO = [40001, 40002, 40003, 40004, 40005, 40006];
-const IDS_CONTRATO_PROPS = [40101, 40102, 40103, 40104, 40105, 40106, 40107];
+const IDS_CONTRATO_SUELO = [40001, 40002, 40003, 40004, 40005, 40006, 40007, 40008, 40009];
+const IDS_CONTRATO_PROPS = [40101, 40102, 40103, 40104, 40105, 40106, 40107, 40108, 40109, 40110, 40111, 40112, 40113];
 const IDS_CONTRATO_RECOGIBLES = [40201, 40202, 40203, 40204];
 const IDS_CONTRATO_CADAVER = [40205];
 const IDS_CONTRATO_EQUIPO = [40301, 40302, 40303, 40304, 40305, 40306, 40307, 40308];
+const IDS_CONTRATO_EXTRA = [40309, 40310];
 const IDS_CONTRATO = [
     ...IDS_CONTRATO_SUELO, ...IDS_CONTRATO_PROPS, ...IDS_CONTRATO_RECOGIBLES,
-    ...IDS_CONTRATO_CADAVER, ...IDS_CONTRATO_EQUIPO
+    ...IDS_CONTRATO_CADAVER, ...IDS_CONTRATO_EQUIPO, ...IDS_CONTRATO_EXTRA
 ];
 const RANGO_MIN = 40001;
 const RANGO_MAX = 49999;
 
-const PROPS_BLOQUEANTES = new Set([40101, 40102, 40103, 40104, 40106, 40107]);
+const PROPS_BLOQUEANTES = new Set([
+    40101, 40102, 40103, 40104, 40106, 40107,
+    40108, 40109, 40110, 40111, 40112, 40113
+]);
 const RECOGIBLES = new Set([40202, 40203, 40204]);
+
+const SUELO_MUSGO = 40007;
+const SUELO_SABANA = 40008;
+const SUELO_ARBOLADO = 40009;
+const PROPS_SUELO_PRADERA = new Set([40003, 40004, SUELO_MUSGO, SUELO_SABANA, SUELO_ARBOLADO]);
+const HITOS_REGION = {
+    north: { id: 40110, waypoint: 'northBeach', suelo: 40002 },
+    south: { id: 40111, waypoint: 'southWilds', suelo: SUELO_MUSGO },
+    east: { id: 40113, waypoint: 'eastMeadow', suelo: SUELO_SABANA },
+    west: { id: 40112, waypoint: 'westWoods', suelo: SUELO_ARBOLADO }
+};
 
 const MONSTRUOS_HOSTILES = ['Snake', 'Scorpion', 'Spider', 'Naga', 'Crab'];
 const MONSTRUOS_AMISTOSOS = ['Pig', 'Bull', 'Lion', 'Bear'];
@@ -110,6 +125,28 @@ function idDeItem(it) {
 
 function itemsDeTile(crudo) {
     return (crudo.items || []).map(idDeItem);
+}
+
+function attrsDeItem(it) {
+    return (typeof it === 'object' && it !== null && it.attributes && typeof it.attributes === 'object')
+        ? it.attributes : {};
+}
+
+function textoDeItem(it) {
+    const text = attrsDeItem(it).text;
+    return typeof text === 'string' ? text : '';
+}
+
+function entradasDeTile(crudo) {
+    return (crudo.items || []).map((it) => ({ id: idDeItem(it), attributes: attrsDeItem(it), raw: it }));
+}
+
+function regionDe(x, y) {
+    if (y <= 32) return 'north';
+    if (y >= 64) return 'south';
+    if (x >= 64) return 'east';
+    if (x <= 32) return 'west';
+    return 'center';
 }
 
 function regionCumple(x, y, region) {
@@ -328,9 +365,11 @@ check('items.xml carga, ids en 40001–49999 y contiene los ids del contrato', (
     assert(fuera.length === 0, 'ids de items.xml fuera de 40001–49999: ' + fuera.slice(0, 10).join(', '));
     const faltan = IDS_CONTRATO.filter((id) => !itemTypes.has(id));
     assert(faltan.length === 0, 'faltan ids del contrato en items.xml: ' + faltan.join(', '));
-    // El cadáver genérico (40205) y el equipamiento (40301–40308) deben estar.
+    // El cadáver genérico (40205), el equipamiento (40301–40308) y los extras
+    // 40309–40310 deben estar.
     assert(itemTypes.has(40205), 'falta el cadáver genérico 40205 en items.xml');
     IDS_CONTRATO_EQUIPO.forEach((id) => assert(itemTypes.has(id), 'falta el equipo ' + id + ' en items.xml'));
+    IDS_CONTRATO_EXTRA.forEach((id) => assert(itemTypes.has(id), 'falta el objeto extra ' + id + ' en items.xml'));
     return itemTypes.size + ' objetos';
 });
 
@@ -385,7 +424,7 @@ check('things.json existe con dibujo para todos los objetos y aspectos con nameL
         assert(faltan.length === 0, 'things.json no tiene dibujo para los objetos: ' +
             faltan.slice(0, 12).join(', ') + (faltan.length > 12 ? '…' : ''));
     }
-    [40205, ...IDS_CONTRATO_EQUIPO].forEach((id) => {
+    [40205, ...IDS_CONTRATO_EQUIPO, ...IDS_CONTRATO_EXTRA].forEach((id) => {
         assert(idsCosas.has(id), 'things.json no tiene dibujo para el objeto ' + id);
     });
 
@@ -464,6 +503,50 @@ check('borde de agua: perímetro y margen de 4 casillas son agua (40001)', () =>
     assert(maxRadio <= 40, 'hay tierra demasiado lejos del centro (radio ' + maxRadio.toFixed(2) + ')');
     return mapaJson.tiles.length + ' casillas de tierra, radio máx. ' + maxRadio.toFixed(1) +
         ', perímetro + margen de ' + margen + ' de agua';
+});
+
+check('suelos por comarca: musgo 40007 al sur, sabana 40008 al este, ámbar 40009 al oeste', () => {
+    assert(mapaJson, 'mapa no cargado');
+    const cuenta = {};
+    mapaJson.tiles.forEach((t) => {
+        const r = regionDe(t.x, t.y);
+        cuenta[r] = cuenta[r] || {};
+        cuenta[r][t.ground] = (cuenta[r][t.ground] || 0) + 1;
+    });
+    const n = (region, ground) => (cuenta[region] && cuenta[region][ground]) || 0;
+
+    // Sur: musgo de selva como hierba dominante; flores sólo como acento.
+    assert(n('south', SUELO_MUSGO) > 0, 'el sur no usa musgo de selva 40007');
+    assert(n('south', SUELO_MUSGO) > n('south', 40004),
+        'el sur debe tener más musgo 40007 que flores 40004 (' + n('south', SUELO_MUSGO) + ' vs ' + n('south', 40004) + ')');
+    assert(n('south', 40003) === 0, 'el sur no debería usar la hierba antigua 40003');
+
+    // Este: sabana dominante con acentos de flores.
+    assert(n('east', SUELO_SABANA) > 0, 'el este no usa sabana 40008');
+    assert(n('east', SUELO_SABANA) > n('east', 40004),
+        'el este debe tener más sabana 40008 que flores 40004 (' + n('east', SUELO_SABANA) + ' vs ' + n('east', 40004) + ')');
+    assert(n('east', 40003) === 0, 'el este no debería usar la hierba antigua 40003');
+
+    // Oeste: bosque ámbar dominante con contadas flores.
+    assert(n('west', SUELO_ARBOLADO) > 0, 'el oeste no usa bosque ámbar 40009');
+    assert(n('west', SUELO_ARBOLADO) > n('west', 40004),
+        'el oeste debe tener más bosque ámbar 40009 que flores 40004');
+    assert(n('west', 40003) === 0, 'el oeste no debería usar la hierba antigua 40003');
+
+    // Norte y centro conservan los suelos anteriores (arena, hierba, flores).
+    assert(n('north', 40002) > n('north', 40003) + n('north', 40004),
+        'el norte debe seguir siendo principalmente playa de arena 40002');
+    assert(n('center', 40003) > 0 && n('center', 40004) > 0,
+        'el centro debe seguir usando hierba 40003 y flores 40004');
+    const nuevosEnNorteCentro = n('north', SUELO_MUSGO) + n('north', SUELO_SABANA) + n('north', SUELO_ARBOLADO) +
+        n('center', SUELO_MUSGO) + n('center', SUELO_SABANA) + n('center', SUELO_ARBOLADO);
+    assert(nuevosEnNorteCentro === 0, 'los suelos nuevos no deben aparecer en norte/centro');
+
+    return 'sur 40007×' + n('south', SUELO_MUSGO) + '/40004×' + n('south', 40004) +
+        '; este 40008×' + n('east', SUELO_SABANA) + '/40004×' + n('east', 40004) +
+        '; oeste 40009×' + n('west', SUELO_ARBOLADO) + '/40004×' + n('west', 40004) +
+        '; centro 40003×' + n('center', 40003) + '/40004×' + n('center', 40004) +
+        '; norte arena×' + n('north', 40002);
 });
 
 check('templo/spawn: [48,48,7], transitable, sin bloqueo y en zona de protección', () => {
@@ -578,6 +661,162 @@ check('waypoints: temple + norte/sur/este/oeste (+ hitos), transitables y en su 
     assert(este.x >= 64, 'eastMeadow debe estar en el este (x >= 64), está en x=' + este.x);
     assert(oeste.x <= 32, 'westWoods debe estar en el oeste (x <= 32), está en x=' + oeste.x);
     return nombres.length + ' waypoints: ' + nombres.join(', ');
+});
+
+check('aldea: 2 chozas, 1 fogata, tablón de avisos y postes con texto legible', () => {
+    assert(mapa, 'mapa no cargado');
+    assert(mapaJson, 'mapa no cargado');
+    const templo = mapa.getWaypoint('temple');
+    const vistos = floodDesde(mapa, templo, 7);
+    const entradas = [];
+    const pickupCeldas = new Set();
+    mapaJson.tiles.forEach((tile) => {
+        entradasDeTile(tile).forEach((e) => {
+            entradas.push({ ...e, x: tile.x, y: tile.y, ground: tile.ground,
+                pz: Array.isArray(tile.flags) && tile.flags.includes('protectionZone') });
+            if (RECOGIBLES.has(e.id)) pickupCeldas.add(tile.x + ',' + tile.y);
+        });
+    });
+    const waypointCeldas = new Set([...mapa.waypoints.values()].map((p) => p.x + ',' + p.y));
+    const npcCeldas = new Set((mapaJson.npcs || []).map((n) => n.x + ',' + n.y));
+    const spawnCeldas = new Set();
+    (mapaJson.spawns || []).forEach((area) => {
+        for (let dy = -area.radius; dy <= area.radius; dy += 1) {
+            for (let dx = -area.radius; dx <= area.radius; dx += 1) {
+                spawnCeldas.add((area.x + dx) + ',' + (area.y + dy));
+            }
+        }
+    });
+    const adyacenteTransitable = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]]
+        .some(([dx, dy]) => vistos.has((x + dx) + ',' + (y + dy)));
+    const comprobarCeldaVilla = (e, etiqueta) => {
+        const k = e.x + ',' + e.y;
+        assert(e.pz, etiqueta + ' debe estar en la zona protegida de la aldea');
+        assert(e.ground !== 40005, etiqueta + ' no puede estar sobre un camino');
+        assert(!(e.x === templo.x && e.y === templo.y), etiqueta + ' no puede estar en el spawn del templo');
+        assert(!waypointCeldas.has(k), etiqueta + ' no puede estar sobre un waypoint');
+        assert(!npcCeldas.has(k), etiqueta + ' no puede estar sobre un NPC');
+        assert(!spawnCeldas.has(k), etiqueta + ' no puede estar en una zona de spawn');
+        assert(!pickupCeldas.has(k), etiqueta + ' no puede estar sobre un recogible');
+        assert(adyacenteTransitable(e.x, e.y), etiqueta + ' no tiene acceso transitable adyacente');
+    };
+
+    const huts = entradas.filter((e) => e.id === 40108);
+    igual(huts.length, 2, 'número de chozas 40108');
+    huts.forEach((h) => {
+        comprobarCeldaVilla(h, 'choza 40108 en (' + h.x + ',' + h.y + ')');
+        assert(h.ground !== 40006 && PROPS_SUELO_PRADERA.has(h.ground),
+            'la choza en (' + h.x + ',' + h.y + ') debe estar sobre hierba/prado');
+        const cheb = Math.max(Math.abs(h.x - templo.x), Math.abs(h.y - templo.y));
+        assert(cheb >= 5 && cheb <= 10,
+            'la choza en (' + h.x + ',' + h.y + ') debe estar cerca del borde de la plaza (Chebyshev 5–10), está a ' + cheb);
+    });
+
+    const fogatas = entradas.filter((e) => e.id === 40109);
+    igual(fogatas.length, 1, 'número de fogatas 40109');
+    const fogata = fogatas[0];
+    comprobarCeldaVilla(fogata, 'fogata 40109 en (' + fogata.x + ',' + fogata.y + ')');
+    igual(fogata.ground, 40006, 'la fogata debe estar sobre piedra de la plaza');
+    assert(fogata.x !== 48 && fogata.y !== 48,
+        'la fogata no debe bloquear el eje central de la plaza');
+    assert(Math.max(Math.abs(fogata.x - templo.x), Math.abs(fogata.y - templo.y)) <= 6,
+        'la fogata debe estar dentro de la plaza');
+
+    const postes = entradas.filter((e) => e.id === 40107);
+    assert(postes.length >= 5, 'deben existir al menos 5 postes indicadores (hay ' + postes.length + ')');
+    const textos = [];
+    postes.forEach((p) => {
+        const texto = textoDeItem(p.raw);
+        assert(typeof texto === 'string' && texto.trim().length > 0,
+            'poste indicador sin texto legible en (' + p.x + ',' + p.y + ')');
+        textos.push(texto);
+    });
+    assert(new Set(textos).size === textos.length, 'hay textos de poste duplicados');
+    const todosLosTextos = textos.join(' ').toLowerCase();
+    for (const palabra of ['north', 'beach', 'naga', 'crab', 'south', 'wilds', 'snake', 'scorpion',
+        'spider', 'moss', 'east', 'meadow', 'pig', 'bull', 'west', 'woods', 'lion', 'bear', 'jade']) {
+        assert(todosLosTextos.includes(palabra),
+            'los postes deberían mencionar "' + palabra + '"');
+    }
+    const avisos = postes.filter((p) => textoDeItem(p.raw).startsWith('Wukong Village'));
+    igual(avisos.length, 1, 'número de tablones de aviso "Wukong Village"');
+    const aviso = avisos[0];
+    comprobarCeldaVilla(aviso, 'tablón de avisos en (' + aviso.x + ',' + aviso.y + ')');
+    assert(aviso.ground !== 40006 && PROPS_SUELO_PRADERA.has(aviso.ground),
+        'el tablón de avisos debe estar sobre hierba/prado junto al templo');
+    const textoAviso = textoDeItem(aviso.raw).toLowerCase();
+    assert(textoAviso.includes('elders') && textoAviso.includes('paths'),
+        'el tablón debe hablar de los ancianos y de los cuatro caminos');
+    const chebAviso = Math.max(Math.abs(aviso.x - templo.x), Math.abs(aviso.y - templo.y));
+    assert(chebAviso <= 8, 'el tablón de avisos debe estar cerca del templo (Chebyshev <= 8), está a ' + chebAviso);
+    assert(postes.filter((p) => !p.pz).length >= 4, 'debe haber al menos 4 postes fuera de la PZ');
+    postes.filter((p) => !p.pz).forEach((p) => {
+        assert(p.ground !== 40005, 'poste sobre camino en (' + p.x + ',' + p.y + ')');
+        assert(p.ground !== 40006, 'poste sobre piedra en (' + p.x + ',' + p.y + ')');
+    });
+    return 'chozas (' + huts.map((h) => h.x + ',' + h.y).join(' / ') + '), fogata (' +
+        fogata.x + ',' + fogata.y + '), tablón (' + aviso.x + ',' + aviso.y + '), ' +
+        postes.length + ' postes con texto';
+});
+
+check('hitos de comarca: santuario naga, nido tejido, arco de pastoreo y guarida de bestias', () => {
+    assert(mapa, 'mapa no cargado');
+    assert(mapaJson, 'mapa no cargado');
+    const templo = mapa.getWaypoint('temple');
+    const vistos = floodDesde(mapa, templo, 7);
+    const entradas = [];
+    const pickupCeldas = new Set();
+    mapaJson.tiles.forEach((tile) => {
+        entradasDeTile(tile).forEach((e) => {
+            entradas.push({ ...e, x: tile.x, y: tile.y, ground: tile.ground,
+                pz: Array.isArray(tile.flags) && tile.flags.includes('protectionZone') });
+            if (RECOGIBLES.has(e.id)) pickupCeldas.add(tile.x + ',' + tile.y);
+        });
+    });
+    const waypointCeldas = new Set([...mapa.waypoints.values()].map((p) => p.x + ',' + p.y));
+    const npcCeldas = new Set((mapaJson.npcs || []).map((n) => n.x + ',' + n.y));
+    const spawnCeldas = new Set();
+    (mapaJson.spawns || []).forEach((area) => {
+        for (let dy = -area.radius; dy <= area.radius; dy += 1) {
+            for (let dx = -area.radius; dx <= area.radius; dx += 1) {
+                spawnCeldas.add((area.x + dx) + ',' + (area.y + dy));
+            }
+        }
+    });
+    const resumen = [];
+    Object.keys(HITOS_REGION).forEach((region) => {
+        const meta = HITOS_REGION[region];
+        const encontrados = entradas.filter((e) => e.id === meta.id);
+        igual(encontrados.length, 1, 'número de hitos ' + meta.id + ' (' + region + ')');
+        const h = encontrados[0];
+        const wp = mapa.getWaypoint(meta.waypoint);
+        assert(wp, 'falta el waypoint ' + meta.waypoint);
+        const cheb = Math.max(Math.abs(h.x - wp.x), Math.abs(h.y - wp.y));
+        assert(cheb >= 3 && cheb <= 5,
+            'el hito ' + meta.id + ' debe estar a 3–5 casillas de ' + meta.waypoint +
+            ' (está a ' + cheb + ')');
+        assert(!(h.x === wp.x && h.y === wp.y), 'el hito ' + meta.id + ' está sobre el waypoint');
+        assert(!h.pz, 'el hito ' + meta.id + ' no puede estar en la zona protegida');
+        assert(!waypointCeldas.has(h.x + ',' + h.y), 'el hito ' + meta.id + ' está sobre un waypoint');
+        assert(!npcCeldas.has(h.x + ',' + h.y), 'el hito ' + meta.id + ' está sobre un NPC');
+        assert(!spawnCeldas.has(h.x + ',' + h.y), 'el hito ' + meta.id + ' está en una zona de spawn');
+        assert(!pickupCeldas.has(h.x + ',' + h.y), 'el hito ' + meta.id + ' está sobre un recogible');
+        assert(h.ground !== 40005 && h.ground !== 40006, 'el hito ' + meta.id + ' está sobre camino/piedra');
+        const suelosValidos = region === 'north'
+            ? [40002, 40003, 40004] : [meta.suelo, 40004];
+        assert(suelosValidos.includes(h.ground),
+            'el hito ' + meta.id + ' (' + region + ') está sobre suelo ' + h.ground +
+            '; se esperaba ' + suelosValidos.join('/'));
+        const t = mapa.getTile(h.x, h.y, 7);
+        assert(t && t.hasBlockingItem(), 'el hito ' + meta.id + ' debe ser bloqueante');
+        assert(meta.waypoint && vistos.has(wp.x + ',' + wp.y),
+            'el waypoint ' + meta.waypoint + ' no es alcanzable');
+        const adyacente = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+            .some(([dx, dy]) => vistos.has((h.x + dx) + ',' + (h.y + dy)));
+        assert(adyacente, 'el hito ' + meta.id + ' no tiene acceso transitable adyacente');
+        resumen.push(region + ':' + meta.id + '@' + h.x + ',' + h.y);
+    });
+    return resumen.join(', ');
 });
 
 check('NPCs: los 3 de la aldea colocados en el pueblo, transitables y sin solapes', () => {
@@ -783,7 +1022,7 @@ check('recogibles: al menos 8 melocotones, 8 plátanos y 6 monedas; alcanzables 
         cuentas[40203] + ' plátanos, ' + cuentas[40204] + ' monedas';
 });
 
-check('props: sin bloqueantes en caminos, PZ, waypoints, NPCs, spawns, recogibles ni pegados', () => {
+check('props: bloqueantes sólo en celdas permitidas, sin pegados y estructuras de aldea designadas', () => {
     assert(mapa, 'mapa no cargado');
     const waypointCeldas = new Set([...mapa.waypoints.values()].map((p) => p.x + ',' + p.y));
     const npcCeldas = new Set((mapaJson.npcs || []).map((n) => n.x + ',' + n.y));
@@ -795,41 +1034,75 @@ check('props: sin bloqueantes en caminos, PZ, waypoints, NPCs, spawns, recogible
             }
         }
     });
+    const vecinosBloqueantes = new Map();
+    mapaJson.tiles.forEach((tile) => {
+        if (entradasDeTile(tile).some((e) => PROPS_BLOQUEANTES.has(e.id))) {
+            vecinosBloqueantes.set(tile.x + ',' + tile.y, true);
+        }
+    });
+    const pzEstructuras = new Set();
     const problemas = [];
     const propsVistos = new Map();
     for (const tile of mapaJson.tiles) {
-        const items = itemsDeTile(tile);
-        const bloques = items.filter((id) => PROPS_BLOQUEANTES.has(id));
-        if (bloques.length === 0) continue;
+        const entradas = entradasDeTile(tile);
+        const ids = entradas.map((e) => e.id);
+        assert(new Set(ids).size === ids.length,
+            'entradas de objeto duplicadas en (' + tile.x + ',' + tile.y + ')');
+        const bloqEntradas = entradas.filter((e) => PROPS_BLOQUEANTES.has(e.id));
+        if (bloqEntradas.length === 0) continue;
         const k = tile.x + ',' + tile.y;
-        if (bloques.length > 1) problemas.push('varios props bloqueantes en (' + k + ')');
-        bloques.forEach((id) => propsVistos.set(id, (propsVistos.get(id) || 0) + 1));
+        const primer = bloqEntradas[0];
+        if (bloqEntradas.length > 1) problemas.push('varios props bloqueantes en (' + k + ')');
+        bloqEntradas.forEach((e) => propsVistos.set(e.id, (propsVistos.get(e.id) || 0) + 1));
         const t = mapa.getTile(tile.x, tile.y, 7);
-        if (tile.ground === 40005 || tile.ground === 40006) {
-            problemas.push('prop bloqueante sobre camino/piedra en (' + k + ')');
+        const esFogata = primer.id === 40109;
+        const esAviso = primer.id === 40107 && textoDeItem(primer.raw).startsWith('Wukong Village');
+        const esEstructuraVilla = primer.id === 40108 || esFogata || esAviso;
+        if (tile.ground === 40005) {
+            problemas.push('prop bloqueante sobre camino en (' + k + ')');
         }
-        if (t && t.isProtectionZone()) problemas.push('prop bloqueante en zona protegida (' + k + ')');
+        if (tile.ground === 40006 && !esFogata) {
+            problemas.push('prop bloqueante sobre piedra (sólo se permite la fogata) en (' + k + ')');
+        }
+        if (t && t.isProtectionZone()) {
+            if (!esEstructuraVilla) {
+                problemas.push('prop bloqueante no designado en zona protegida (' + k + ')');
+            } else {
+                pzEstructuras.add(primer.id === 40107 ? 'aviso' : String(primer.id));
+            }
+        }
+        if (primer.id === 40107 && textoDeItem(primer.raw).trim().length === 0) {
+            problemas.push('poste indicador sin texto en (' + k + ')');
+        }
         if (waypointCeldas.has(k)) problemas.push('prop bloqueante sobre waypoint (' + k + ')');
         if (npcCeldas.has(k)) problemas.push('prop bloqueante sobre NPC (' + k + ')');
         if (spawnCeldas.has(k)) problemas.push('prop bloqueante en zona de spawn (' + k + ')');
-        if (items.some((id) => RECOGIBLES.has(id))) {
+        if (ids.some((id) => RECOGIBLES.has(id))) {
             problemas.push('prop bloqueante sobre recogible (' + k + ')');
         }
         for (let dy = -1; dy <= 1; dy += 1) {
             for (let dx = -1; dx <= 1; dx += 1) {
                 if (!dx && !dy) continue;
-                const vecino = mapaJson.tiles.find((tt) => tt.x === tile.x + dx && tt.y === tile.y + dy);
-                if (vecino && itemsDeTile(vecino).some((id) => PROPS_BLOQUEANTES.has(id))) {
-                    problemas.push('props bloqueantes pegados en (' + k + ') y (' +
-                        (tile.x + dx) + ',' + (tile.y + dy) + ')');
+                const nk = (tile.x + dx) + ',' + (tile.y + dy);
+                if (vecinosBloqueantes.has(nk)) {
+                    problemas.push('props bloqueantes pegados en (' + k + ') y (' + nk + ')');
                 }
             }
         }
     }
     assert(problemas.length === 0, problemas.slice(0, 12).join('; ') +
         (problemas.length > 12 ? ' … (' + problemas.length + ' problemas)' : ''));
+    // En la PZ sólo debe haber las 4 estructuras designadas: 2 chozas, 1 fogata y el tablón.
+    igual([...pzEstructuras].sort().join(','), ['40108', '40109', 'aviso'].sort().join(','),
+        'estructuras designadas en la PZ');
     assert((propsVistos.get(40106) || 0) >= 8, 'deben existir al menos 8 pilares de ruinas/aldea');
-    assert((propsVistos.get(40107) || 0) >= 4, 'deben existir al menos 4 postes indicadores');
+    assert((propsVistos.get(40107) || 0) >= 5, 'deben existir al menos 5 postes indicadores');
+    assert((propsVistos.get(40108) || 0) === 2, 'deben existir 2 chozas 40108');
+    assert((propsVistos.get(40109) || 0) === 1, 'debe existir 1 fogata 40109');
+    assert((propsVistos.get(40110) || 0) === 1, 'debe existir 1 santuario naga 40110');
+    assert((propsVistos.get(40111) || 0) === 1, 'debe existir 1 nido tejido 40111');
+    assert((propsVistos.get(40112) || 0) === 1, 'debe existir 1 guarida de bestias 40112');
+    assert((propsVistos.get(40113) || 0) === 1, 'debe existir 1 arco de pastoreo 40113');
     return [...propsVistos.entries()].map(([id, n]) => id + '×' + n).join(', ');
 });
 

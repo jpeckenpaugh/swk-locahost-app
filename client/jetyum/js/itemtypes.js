@@ -9,7 +9,8 @@
  * Esto es lo mismo que hace el cliente de Tibia con su `Tibia.dat`: el servidor manda el id y el
  * cliente ya sabe que se puede hacer con el, porque lleva una copia de las banderas. La copia la
  * genera `tools/generar-banderas.mjs` LEYENDO `data/items/items.xml`, que es el mismo archivo del
- * que las aprende el motor. No hay dos listas: hay una, copiada.
+ * que las aprende el motor. No hay dos listas: hay una, copiada. La misma copia lleva la
+ * descripcion y los valores numericos de cada objeto para los globos del raton.
  *
  * ESTE MODULO NO DECIDE NADA DEL JUEGO. Lo unico que hace es contestar preguntas para que la
  * interfaz pueda ENSENAR lo que se puede hacer: que un objeto del suelo se puede arrastrar y que
@@ -103,6 +104,37 @@ export function banderasDe(id) {
 
     const entrada = tabla[Number(id)];
     return entrada && entrada.banderas ? entrada.banderas : {};
+}
+
+/**
+ * La descripcion del objeto, si items.xml la declara y la tabla ya llego.
+ * Devuelve siempre texto: '' cuando no hay descripcion o todavia no hay tabla.
+ *
+ * @param {number} id el tipo de objeto
+ * @returns {string}
+ */
+export function descripcionDe(id) {
+    if (!tabla) {
+        return '';
+    }
+    const entrada = tabla[Number(id)];
+    return entrada && typeof entrada.descripcion === 'string' ? entrada.descripcion : '';
+}
+
+/**
+ * Los valores numericos/texto del objeto para los globos (`attack`, `defense`, `armor`,
+ * `weight`, `range`, `containerSize`, `slotType`, `weaponType`). Devuelve siempre un objeto:
+ * uno vacio significa que el objeto no declara ninguno de esos valores.
+ *
+ * @param {number} id el tipo de objeto
+ * @returns {Object}
+ */
+export function valoresDe(id) {
+    if (!tabla) {
+        return {};
+    }
+    const entrada = tabla[Number(id)];
+    return entrada && entrada.valores && typeof entrada.valores === 'object' ? entrada.valores : {};
 }
 
 /** ¿Tiene esta bandera puesta? Las que no estan declaradas no las tiene. */

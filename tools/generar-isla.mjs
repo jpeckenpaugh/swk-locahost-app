@@ -7,18 +7,26 @@
  * (48,48) y rodeada de agua por los cuatro lados. Alrededor de la aldea central
  * de los monos hay cuatro comarcas temáticas:
  *
- *   - Norte:  playa de arena con palmeras (Naga y Crab).
- *   - Sur:    tierras salvajes de hierba y flores (Snake, Scorpion, Spider).
- *   - Este:   pradera abierta con menos árboles (Pig y Bull, fauna amistosa).
- *   - Oeste:  bosque denso de palmeras, plataneros y arbustos (Lion y Bear).
+ *   - Norte:  playa de arena con palmeras y santuario naga (Naga y Crab).
+ *   - Sur:    tierras salvajes de musgo de selva (Snake, Scorpion, Spider).
+ *   - Este:   pradera de sabana con menos árboles (Pig y Bull, fauna amistosa).
+ *   - Oeste:  bosque denso de árboles ámbar (Lion y Bear).
+ *
+ * La aldea central tiene plaza de piedra, dos chozas de paja, una fogata, un
+ * tablón de avisos y postes indicadores con texto legible. Cada comarca tiene
+ * además su hito propio cerca del waypoint correspondiente.
  *
  * Usa sólo los ids propios de Wukong:
  *
  *   Suelo:   40001 agua, 40002 arena, 40003 hierba, 40004 hierba con flores,
- *            40005 camino de tierra, 40006 piedra de templo.
+ *            40005 camino de tierra, 40006 piedra de templo, 40007 musgo de
+ *            selva (sur), 40008 sabana (este), 40009 bosque ámbar (oeste).
  *   Props:   40101 palmera, 40102 platanero, 40103 arbusto florido,
  *            40104 roca con musgo, 40105 flores silvestres (decorativa, no
- *            bloquea), 40106 pilar de piedra antiguo, 40107 poste indicador.
+ *            bloquea), 40106 pilar de piedra antiguo, 40107 poste indicador
+ *            (con texto legible), 40108 choza de paja, 40109 fogata de aldea,
+ *            40110 santuario naga, 40111 nido tejido, 40112 guarida de bestias,
+ *            40113 arco de pastoreo.
  *   Recogibles: 40202 melocotón, 40203 plátano, 40204 moneda de jade.
  *
  * El formato de salida es `jetyum-map` v1 (docs/MAPAS.md). La generación es
@@ -37,7 +45,10 @@ export const SUELO = {
     hierba: 40003,
     flores: 40004,
     camino: 40005,
-    templo: 40006
+    templo: 40006,
+    musgo: 40007,
+    sabana: 40008,
+    arbolado: 40009
 };
 
 export const PROPS = {
@@ -47,7 +58,13 @@ export const PROPS = {
     roca: 40104,
     floresSilvestres: 40105,
     pilar: 40106,
-    poste: 40107
+    poste: 40107,
+    cabana: 40108,
+    fogata: 40109,
+    santuarioNaga: 40110,
+    nidoTejido: 40111,
+    guaridaBestias: 40112,
+    arcoPastoreo: 40113
 };
 
 export const RECOGIBLES = {
@@ -59,8 +76,39 @@ export const RECOGIBLES = {
 
 /** Los props que bloquean el paso (todos menos las flores silvestres). */
 export const PROPS_BLOQUEANTES = new Set([
-    PROPS.palmera, PROPS.platanero, PROPS.arbusto, PROPS.roca, PROPS.pilar, PROPS.poste
+    PROPS.palmera, PROPS.platanero, PROPS.arbusto, PROPS.roca, PROPS.pilar, PROPS.poste,
+    PROPS.cabana, PROPS.fogata, PROPS.santuarioNaga, PROPS.nidoTejido, PROPS.guaridaBestias,
+    PROPS.arcoPastoreo
 ]);
+
+/** Textos de los postes indicadores y del tablón de avisos de la aldea. */
+export const TEXTOS_POSTES = {
+    norte: 'North: the beach. Nagas and crabs guard the shore.',
+    sur: 'South: the wilds. Snakes, scorpions and spiders lurk in the moss.',
+    este: 'East: the meadow. Pigs and bulls roam; walk gently.',
+    oeste: 'West: the old woods. Lions and bears keep their own counsel.',
+    norte2: 'North beach ahead. Palms line the sand; nagas and crabs guard the shore.',
+    sur2: 'Southern wilds ahead. Snakes, scorpions and spiders lurk in the moss.',
+    este2: 'East meadow ahead. Pigs and bulls roam the savanna; walk gently.',
+    oeste2: 'West woods ahead. Lions and bears keep their own counsel in the amber trees.',
+    aviso: 'Wukong Village. Elders keep the old stories, and four paths lead out from the temple.',
+    equipo: 'Travellers: check your gear before the wilds. Jade coins from the village and ruins are worth collecting.'
+};
+
+/** Estructuras de aldea permitidas dentro de la zona protegida (bloqueantes). */
+export const ESTRUCTURAS_VILLA = {
+    cabanas: [[42, 44], [54, 52]],
+    fogata: [45, 53],
+    aviso: [45, 42]
+};
+
+/** Un hito bloqueante por comarca, cerca de su waypoint (3–5 casillas). */
+export const HITOS_REGION = {
+    north: { id: 40110, x: 44, y: 13, waypoint: 'northBeach' },
+    south: { id: 40111, x: 52, y: 78, waypoint: 'southWilds' },
+    east: { id: 40113, x: 78, y: 45, waypoint: 'eastMeadow' },
+    west: { id: 40112, x: 17, y: 45, waypoint: 'westWoods' }
+};
 
 export const ANCHO = 96;
 export const ALTO = 96;
@@ -161,29 +209,33 @@ export function generarIsla(semilla = SEMILLA) {
             casillas.set(clave(x, y), { x, y, ground: id, items: [], flags: [] });
         }
     };
-    const ponerItem = (x, y, id) => {
+    const idDeItem = (it) => Number(typeof it === 'object' && it !== null ? it.id : it);
+    const ponerItem = (x, y, id, attributes) => {
         const c = casilla(x, y);
         if (!c) return false;
         if (c.items.length > 0) return false; // una sola pieza de decoración/recogible por casilla
-        c.items.push(id);
+        c.items.push(attributes ? { id, attributes: { ...attributes } } : id);
         return true;
     };
     const esPZ = (x, y) => {
         const c = casilla(x, y);
         return !!(c && c.flags.includes('protectionZone'));
     };
-    const esPradera = (c) => c && (c.ground === SUELO.hierba || c.ground === SUELO.flores);
+    const SUELOS_PRADERA = new Set([
+        SUELO.hierba, SUELO.flores, SUELO.musgo, SUELO.sabana, SUELO.arbolado
+    ]);
+    const esPradera = (c) => c && SUELOS_PRADERA.has(c.ground);
     const esArena = (c) => c && c.ground === SUELO.arena;
     const tieneBloqueante = (x, y) => {
         for (let dy = -1; dy <= 1; dy += 1) {
             for (let dx = -1; dx <= 1; dx += 1) {
                 const c = casilla(x + dx, y + dy);
-                if (c && c.items.some((id) => PROPS_BLOQUEANTES.has(id))) return true;
+                if (c && c.items.some((it) => PROPS_BLOQUEANTES.has(idDeItem(it)))) return true;
             }
         }
         return false;
     };
-    const bloqueantesEn = (c) => c.items.filter((id) => PROPS_BLOQUEANTES.has(id));
+    const bloqueantesEn = (c) => c.items.filter((it) => PROPS_BLOQUEANTES.has(idDeItem(it)));
 
     // ------------------------------------------------------------------
     // 1. Terreno: caída radial + ruido determinista. Con RADIO_ISLA 36 y
@@ -210,13 +262,24 @@ export function generarIsla(semilla = SEMILLA) {
                 continue;
             }
 
-            // Sur salvaje, este pradera, oeste bosque, centro aldea.
-            let probFlores;
-            if (y >= 64) probFlores = 0.27;
-            else if (x >= 64) probFlores = 0.34;
-            else if (x <= 32) probFlores = 0.13;
-            else probFlores = 0.18;
-            ponerSuelo(x, y, hash2(x, y, semilla ^ 0x9e3779b9) < probFlores ? SUELO.flores : SUELO.hierba);
+            // Suelos por comarca: musgo de selva al sur, sabana al este,
+            // bosque ámbar al oeste; norte y centro conservan hierba/flores.
+            const region = regionDe(x, y);
+            const hFlor = hash2(x, y, semilla ^ 0x9e3779b9);
+            if (region === 'south') {
+                // Musgo de selva en el interior; flores sobre todo cerca del
+                // borde de la aldea (y <= 68), de la costa o de los claros.
+                const borde = y <= 68 || y >= 82 || dist <= 22;
+                ponerSuelo(x, y, hFlor < (borde ? 0.10 : 0.05) ? SUELO.flores : SUELO.musgo);
+            } else if (region === 'east') {
+                // Sabana abierta con algunos macizos de flores como acento.
+                ponerSuelo(x, y, hFlor < 0.20 ? SUELO.flores : SUELO.sabana);
+            } else if (region === 'west') {
+                // Bosque ámbar con contadas flores.
+                ponerSuelo(x, y, hFlor < 0.06 ? SUELO.flores : SUELO.arbolado);
+            } else {
+                ponerSuelo(x, y, hFlor < 0.18 ? SUELO.flores : SUELO.hierba);
+            }
         }
     }
 
@@ -440,9 +503,9 @@ export function generarIsla(semilla = SEMILLA) {
         if (tieneBloqueante(x, y)) return true;
         return false;
     };
-    const ponerBloqueante = (x, y, id) => {
+    const ponerBloqueante = (x, y, id, attributes) => {
         if (reservadaParaBloqueante(x, y)) return false;
-        return ponerItem(x, y, id);
+        return ponerItem(x, y, id, attributes);
     };
 
     let pilares = 0;
@@ -451,10 +514,71 @@ export function generarIsla(semilla = SEMILLA) {
     let plataneros = 0;
     let arbustos = 0;
     let rocas = 0;
+    let cabanas = 0;
+    let fogatas = 0;
+    let avisos = 0;
     const posPalmeras = [];
     const posPlataneros = [];
+    const estructurasVilla = new Map();
 
-    // 7. Pilares de piedra: cuatro alrededor de la aldea (fuera de la PZ, en
+    // 7. Estructuras de la aldea: dos chozas de paja en el borde de la plaza,
+    //    una fogata sobre la piedra (fuera del eje central) y el tablón de
+    //    avisos junto al templo. Son los únicos props bloqueantes permitidos
+    //    dentro de la zona protegida.
+    const reservadaEstructuraVilla = (x, y, sobrePiedra) => {
+        const c = casilla(x, y);
+        if (!c) return false;
+        if (!c.flags.includes('protectionZone')) return false;
+        if (c.ground === SUELO.camino) return false;
+        if (sobrePiedra ? c.ground !== SUELO.templo : !esPradera(c)) return false;
+        const k = clave(x, y);
+        if (cercaDeWaypoint(x, y) || npcCells.has(k) || waypointCells.has(k)) return false;
+        if (reservadoSpawn.has(k)) return false;
+        if (c.items.length > 0 || tieneBloqueante(x, y)) return false;
+        return true;
+    };
+    const ponerEstructuraVilla = (x, y, id, attributes, sobrePiedra) => {
+        if (!reservadaEstructuraVilla(x, y, sobrePiedra)) return false;
+        if (!ponerItem(x, y, id, attributes)) return false;
+        estructurasVilla.set(clave(x, y), id);
+        return true;
+    };
+    ESTRUCTURAS_VILLA.cabanas.forEach(([x, y]) => {
+        if (!ponerEstructuraVilla(x, y, PROPS.cabana, undefined, false)) {
+            throw new Error('no se pudo colocar una choza de la aldea en (' + x + ',' + y + ')');
+        }
+        cabanas += 1;
+    });
+    if (!ponerEstructuraVilla(ESTRUCTURAS_VILLA.fogata[0], ESTRUCTURAS_VILLA.fogata[1],
+        PROPS.fogata, undefined, true)) {
+        throw new Error('no se pudo colocar la fogata de la aldea');
+    }
+    fogatas += 1;
+    if (!ponerEstructuraVilla(ESTRUCTURAS_VILLA.aviso[0], ESTRUCTURAS_VILLA.aviso[1],
+        PROPS.poste, { text: TEXTOS_POSTES.aviso }, false)) {
+        throw new Error('no se pudo colocar el tablón de avisos de la aldea');
+    }
+    avisos += 1;
+    postes += 1;
+
+    // 8. Hitos de comarca: un prop bloqueante propio cerca del waypoint de
+    //    cada comarca (a 3–5 casillas, nunca encima del waypoint).
+    const hitosColocados = [];
+    Object.keys(HITOS_REGION).forEach((region) => {
+        const hito = HITOS_REGION[region];
+        const c = casilla(hito.x, hito.y);
+        const wp = waypoints[hito.waypoint];
+        const dist = Math.max(Math.abs(hito.x - wp[0]), Math.abs(hito.y - wp[1]));
+        const sueloValido = region === 'north' ? (esArena(c) || esPradera(c)) : esPradera(c);
+        if (!c || !sueloValido || dist < 3 || dist > 5 ||
+            !ponerBloqueante(hito.x, hito.y, hito.id)) {
+            throw new Error('no se pudo colocar el hito ' + hito.id + ' (' + region + ') en (' +
+                hito.x + ',' + hito.y + ')');
+        }
+        hitosColocados.push({ region, id: hito.id, x: hito.x, y: hito.y, waypoint: hito.waypoint, dist });
+    });
+
+    // 9. Pilares de piedra: cuatro alrededor de la aldea (fuera de la PZ, en
     //    las esquinas) y cuatro en cada ruina (dejando libre el centro).
     const pilaresVilla = [
         [CENTRO - 11, CENTRO - 11],
@@ -471,24 +595,26 @@ export function generarIsla(semilla = SEMILLA) {
         });
     });
 
-    // 8. Postes indicadores: junto a los accesos de la aldea (fuera de la PZ)
-    //    y en los límites de las cuatro comarcas, siempre al lado del camino.
+    // 10. Postes indicadores con texto legible: junto a los accesos de la
+    //     aldea (fuera de la PZ), en los límites de las comarcas y uno junto
+    //     al camino del sur con un consejo sobre equipo y monedas de jade.
     const postesPlano = [
-        [CENTRO - 1, CENTRO - 11],   // 47,37 acceso norte
-        [CENTRO + 1, CENTRO + 11],   // 49,59 acceso sur
-        [CENTRO + 11, CENTRO + 1],   // 59,49 acceso este
-        [CENTRO - 11, CENTRO - 1],   // 37,47 acceso oeste
-        [CENTRO - 1, 34],            // 47,34 rumbo a la playa norte
-        [CENTRO + 1, 62],            // 49,62 rumbo a las tierras del sur
-        [62, CENTRO - 1],            // 62,47 rumbo a la pradera este
-        [34, CENTRO + 1]             // 34,49 rumbo al bosque oeste
+        [CENTRO - 1, CENTRO - 11, TEXTOS_POSTES.norte],   // 47,37 acceso norte
+        [CENTRO + 1, CENTRO + 11, TEXTOS_POSTES.sur],     // 49,59 acceso sur
+        [CENTRO + 11, CENTRO + 1, TEXTOS_POSTES.este],    // 59,49 acceso este
+        [CENTRO - 11, CENTRO - 1, TEXTOS_POSTES.oeste],   // 37,47 acceso oeste
+        [CENTRO - 1, 34, TEXTOS_POSTES.norte2],           // 47,34 rumbo a la playa
+        [CENTRO + 1, 62, TEXTOS_POSTES.sur2],             // 49,62 rumbo al sur
+        [62, CENTRO - 1, TEXTOS_POSTES.este2],            // 62,47 rumbo a la pradera
+        [34, CENTRO + 1, TEXTOS_POSTES.oeste2],           // 34,49 rumbo al bosque
+        [49, 66, TEXTOS_POSTES.equipo]                    // 49,66 junto al camino del sur
     ];
-    postesPlano.forEach(([x, y]) => {
-        if (ponerBloqueante(x, y, PROPS.poste)) postes += 1;
+    postesPlano.forEach(([x, y, texto]) => {
+        if (ponerBloqueante(x, y, PROPS.poste, { text: texto })) postes += 1;
     });
 
-    // 9. Palmas y plataneros emblemáticos alrededor de la aldea (fuera de la
-    //    PZ), para que el borde del claro se vea poblado sí o sí.
+    // 11. Palmas y plataneros emblemáticos alrededor de la aldea (fuera de la
+    //     PZ), para que el borde del claro se vea poblado sí o sí.
     const palmasVilla = [
         [44, 35], [52, 35], [61, 44], [61, 52],
         [44, 61], [52, 61], [35, 44], [35, 52]
@@ -819,7 +945,7 @@ export function generarIsla(semilla = SEMILLA) {
                     'spawn de ' + plan.name + ': prop bloqueante en (' + x + ',' + y + ')');
                 exigir(!c.flags.includes('protectionZone'),
                     'spawn de ' + plan.name + ': zona protegida en (' + x + ',' + y + ')');
-                exigir(!c.items.some((id) => [RECOGIBLES.melocoton, RECOGIBLES.platano, RECOGIBLES.monedaJade].includes(id)),
+                exigir(!c.items.some((it) => [RECOGIBLES.melocoton, RECOGIBLES.platano, RECOGIBLES.monedaJade].includes(idDeItem(it))),
                     'spawn de ' + plan.name + ': recogible en (' + x + ',' + y + ')');
                 exigir(transitable(x, y), 'spawn de ' + plan.name + ': casilla no transitable en (' + x + ',' + y + ')');
                 exigir(visitado.has(k), 'spawn de ' + plan.name + ': casilla no alcanzable en (' + x + ',' + y + ')');
@@ -827,18 +953,57 @@ export function generarIsla(semilla = SEMILLA) {
         }
     });
 
-    // Props bloqueantes: nunca en caminos, piedra, PZ, waypoints, NPCs,
-    // spawns, recogibles ni pegados unos a otros.
+    // Estructuras de aldea e hitos: recuentos, textos y adyacencia transitable.
+    const adyacenteTransitable = (x, y) => {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            if (visitado.has(clave(x + dx, y + dy))) return true;
+        }
+        return false;
+    };
+    exigir(cabanas === 2, 'deben existir exactamente 2 chozas de aldea (hay ' + cabanas + ')');
+    exigir(fogatas === 1, 'debe existir exactamente 1 fogata de aldea (hay ' + fogatas + ')');
+    exigir(avisos === 1, 'debe existir exactamente 1 tablón de avisos (hay ' + avisos + ')');
+    Object.keys(HITOS_REGION).forEach((region) => {
+        const hito = HITOS_REGION[region];
+        exigir(adyacenteTransitable(hito.x, hito.y),
+            'el hito ' + hito.id + ' de ' + region + ' no tiene acceso transitable adyacente');
+    });
+    estructurasVilla.forEach((id, k) => {
+        const [x, y] = k.split(',').map(Number);
+        exigir(adyacenteTransitable(x, y),
+            'la estructura de aldea ' + id + ' en (' + k + ') no tiene acceso transitable adyacente');
+    });
+    let postesConTexto = 0;
+    for (const [, c] of casillas) {
+        c.items.forEach((it) => {
+            if (idDeItem(it) !== PROPS.poste) return;
+            const texto = typeof it === 'object' && it && it.attributes ? it.attributes.text : '';
+            exigir(typeof texto === 'string' && texto.trim().length > 0,
+                'poste indicador sin texto en (' + c.x + ',' + c.y + ')');
+            if (typeof texto === 'string' && texto.trim().length > 0) postesConTexto += 1;
+        });
+    }
+    exigir(postesConTexto === postes, 'todos los postes deben llevar texto (' +
+        postesConTexto + '/' + postes + ')');
+
+    // Props bloqueantes: nunca en caminos; la piedra sólo admite la fogata de
+    // la aldea; dentro de la PZ sólo se admiten las estructuras designadas de
+    // la aldea; fuera de eso rigen las reglas de siempre.
     const celdasRecogibles = new Set(recogibles.map((r) => clave(r.x, r.y)));
     for (const [k, c] of casillas) {
         const bloques = bloqueantesEn(c);
         if (bloques.length === 0) continue;
         const [x, y] = [c.x, c.y];
+        const idBloq = idDeItem(bloques[0]);
+        const enPZ = c.flags.includes('protectionZone');
+        const esEstructura = estructurasVilla.has(k);
         exigir(bloques.length === 1, 'más de un prop bloqueante en (' + x + ',' + y + ')');
-        exigir(c.ground !== SUELO.camino && c.ground !== SUELO.templo,
-            'prop bloqueante sobre camino/piedra en (' + x + ',' + y + ')');
-        exigir(!c.flags.includes('protectionZone'),
-            'prop bloqueante en zona protegida (' + x + ',' + y + ')');
+        exigir(c.ground !== SUELO.camino,
+            'prop bloqueante sobre camino en (' + x + ',' + y + ')');
+        exigir(c.ground !== SUELO.templo || idBloq === PROPS.fogata,
+            'prop bloqueante sobre piedra en (' + x + ',' + y + ')');
+        exigir(!enPZ || esEstructura,
+            'prop bloqueante no designado en zona protegida (' + x + ',' + y + ')');
         exigir(!esWaypoint(x, y), 'prop bloqueante sobre waypoint (' + x + ',' + y + ')');
         exigir(!npcCells.has(k), 'prop bloqueante sobre NPC (' + x + ',' + y + ')');
         exigir(!reservadoSpawn.has(k), 'prop bloqueante sobre zona de spawn (' + x + ',' + y + ')');
@@ -880,18 +1045,24 @@ export function generarIsla(semilla = SEMILLA) {
     // ------------------------------------------------------------------
     const tiles = [...casillas.values()].map((c) => {
         const tile = { x: c.x, y: c.y, z: Z, ground: c.ground };
-        if (c.items.length > 0) tile.items = c.items.slice();
+        if (c.items.length > 0) {
+            tile.items = c.items.map((it) => (typeof it === 'object' && it !== null
+                ? { id: it.id, attributes: { ...it.attributes } }
+                : it));
+        }
         if (c.flags.length > 0) tile.flags = [...new Set(c.flags)];
         return tile;
     }).sort((a, b) => a.y - b.y || a.x - b.x);
 
     const cuentaRecogibles = (id) => recogibles.filter((r) => r.id === id).length;
+    const cuentaSuelos = {};
+    tiles.forEach((t) => { cuentaSuelos[t.ground] = (cuentaSuelos[t.ground] || 0) + 1; });
 
     return {
         format: 'jetyum-map',
         version: 1,
         name: 'Wukong Isle',
-        description: 'Original island of Sun Wukong: central monkey village and temple, paths to the northern beach, southern wilds, eastern meadow and western woods, with ancient ruins and groves. Generated by tools/generar-isla.mjs.',
+        description: 'Original island of Sun Wukong: central monkey village with thatched huts, campfire and notice board, four paths to the northern beach, southern jungle-moss wilds, eastern savanna meadow and western amber woods, each with its own landmark, plus ancient ruins and groves. Generated by tools/generar-isla.mjs.',
         width: ANCHO,
         height: ALTO,
         floors: PLANTAS,
@@ -913,6 +1084,11 @@ export function generarIsla(semilla = SEMILLA) {
             floresSilvestres,
             pilares,
             postes,
+            cabanas,
+            fogatas,
+            avisos,
+            hitos: hitosColocados,
+            suelos: cuentaSuelos,
             recogibles: {
                 melocoton: cuentaRecogibles(RECOGIBLES.melocoton),
                 platano: cuentaRecogibles(RECOGIBLES.platano),
@@ -937,10 +1113,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         s.palmeras + ' palmeras, ' + s.plataneros + ' plataneros, ' +
         s.arbustos + ' arbustos, ' + s.rocas + ' rocas, ' +
         s.floresSilvestres + ' flores silvestres, ' + s.pilares + ' pilares, ' +
-        s.postes + ' postes, recogibles ' + JSON.stringify(s.recogibles) + ', ' +
+        s.postes + ' postes, ' + s.cabanas + ' chozas, ' + s.fogatas + ' fogata, ' +
+        s.avisos + ' tablón, recogibles ' + JSON.stringify(s.recogibles) + ', ' +
         mapa.spawns.length + ' zonas de spawn (' +
         mapa.spawns.reduce((n, a) => n + a.monsters.length, 0) + ' monstruos), ' +
         mapa.npcs.length + ' NPCs -> ' + path.relative(RAIZ, salida));
+    console.log('  suelos: ' + JSON.stringify(s.suelos));
+    s.hitos.forEach((h) => {
+        console.log('  hito ' + h.region + ': ' + h.id + ' en (' + h.x + ',' + h.y + '), a ' +
+            h.dist + ' de ' + h.waypoint);
+    });
     s.spawns.forEach((sp) => {
         console.log('  spawn ' + sp.name + ' [' + sp.region + ']: centro (' + sp.x + ',' + sp.y +
             ') radio ' + sp.radius + ' (' + mapa.spawns.find((a) => a.x === sp.x && a.y === sp.y).interval + ' ms)');

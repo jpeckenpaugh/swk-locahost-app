@@ -733,6 +733,72 @@
     .hk-objeto canvas, .hk-objeto img { image-rendering: pixelated; }
     .hotkeys-pie { padding: 4px 8px 6px; color: #7a7a8a; font-size: 11px; }
 
+    /* El HUD de misiones, arriba a la derecha del mapa: discreto, no recibe clics y se oculta solo. */
+    #quest-hud {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 6;
+        width: min(250px, calc(100% - 16px));
+        max-height: calc(100% - 16px);
+        overflow: hidden;
+        pointer-events: none;
+        padding: 6px 8px 6px 9px;
+        background: rgba(16, 16, 22, 0.84);
+        border: 1px solid #5d4d26;
+        border-left: 3px solid #d8b048;
+        border-radius: 4px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        color: #d8d8e0;
+        font-size: 11px;
+        line-height: 1.35;
+    }
+    #quest-hud[hidden] { display: none; }
+    #quest-hud .qh-quest + .qh-quest { margin-top: 5px; padding-top: 5px; border-top: 1px solid #2c2c3a; }
+    #quest-hud .qh-titulo { color: #f0d070; font-weight: bold; overflow-wrap: anywhere; }
+    #quest-hud .qh-paso { margin: 2px 0 0 7px; color: #c8c8d8; overflow-wrap: anywhere; }
+    #quest-hud .qh-paso b { color: #e8e8f0; font-weight: normal; }
+    #quest-hud .qh-paso span { display: block; color: #9a9aaa; font-size: 10px; }
+    #quest-hud .qh-mas { margin: 2px 0 0 7px; color: #8a8a9a; font-style: italic; }
+    #quest-hud .qh-completa .qh-titulo { color: #7fe07f; }
+
+    /* El globo de objeto: uno solo, reutilizado, creado por panels.js y pegado al ratón. */
+    #item-tooltip {
+        position: fixed;
+        z-index: 1100;
+        left: 0;
+        top: 0;
+        width: max-content;
+        max-width: min(300px, calc(100vw - 16px));
+        pointer-events: none;
+        padding: 7px 9px;
+        background: rgba(17, 17, 24, 0.97);
+        border: 1px solid #5d4d26;
+        border-left: 3px solid #d8b048;
+        border-radius: 4px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+        color: #d8d8e0;
+        font: 11px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+    }
+    #item-tooltip[hidden] { display: none; }
+    #item-tooltip .it-nombre { color: #f0d070; font-weight: bold; overflow-wrap: anywhere; }
+    #item-tooltip .it-meta { color: #8a8a9a; font-size: 10px; margin-top: 1px; }
+    #item-tooltip .it-stats { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+    #item-tooltip .it-stat {
+        background: #24243a;
+        border: 1px solid #3c3c5a;
+        border-radius: 3px;
+        padding: 1px 5px;
+        color: #cfe6ff;
+        white-space: nowrap;
+    }
+    #item-tooltip .it-desc { margin-top: 5px; color: #b8b8c8; white-space: normal; overflow-wrap: anywhere; }
+
+    @media (max-width: 760px) {
+        #quest-hud { width: min(200px, 44vw); font-size: 10px; padding: 5px 6px; }
+        #item-tooltip { max-width: min(260px, calc(100vw - 16px)); font-size: 10px; }
+    }
+
     /* El diario de misiones. */
     .mision summary { cursor: pointer; color: #e8e8f0; font-weight: bold; margin: 2px 0; }
     .mision.terminada summary { color: #7fe07f; }
@@ -893,6 +959,8 @@
             </div>
         </div>
         <div id="diagnostics" hidden>esperando</div>
+        <!-- El HUD compacto de misiones: se pinta desde main.js con lo que manda el servidor. -->
+        <aside id="quest-hud" aria-label="Misiones activas" hidden></aside>
 
         <!-- La pantalla de carga: tapa el mapa hasta que el escenario está dibujado entero. -->
         <div id="cargando" hidden>

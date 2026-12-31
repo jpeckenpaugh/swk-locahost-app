@@ -533,6 +533,278 @@ function losaTemplo(variante) {
 }
 
 // ---------------------------------------------------------------------------
+// MUSGO DE JUNGLA (2 variantes): suelo teal-verde profundo, sombra moteada y hojas caídas
+// ---------------------------------------------------------------------------
+
+/** Hoja caída de 5-7 px con peciolo y nervio (para suelos del bosque). */
+function hojitaCaida(l, x, y, r, tipo) {
+    const pal = {
+        roja: ['rojo1', 'rojo2', 'rojo0'],
+        oro: ['oro1', 'oro2', 'oro3'],
+        ambar: ['arena0', 'arena1', 'arena2'],
+        marron: ['tierra1', 'tierra2', 'arena0'],
+        verde: ['hoja1', 'hoja3', 'hoja4'],
+        jade: ['jade0', 'jade1', 'hoja4']
+    }[tipo];
+    const c = new Lienzo(9, 9);
+    const dir = r() > 0.5 ? 1 : -1;
+    if (r() > 0.5) {
+        c.rect(2, 4, 4, 2, pal[1]);
+        c.px(6, dir > 0 ? 3 : 4, pal[1]);
+        c.px(2, 4, pal[2]); c.px(3, 4, pal[2]);
+        c.px(4, 5, pal[0]); c.px(5, 5, pal[0]); c.px(6, 5, pal[0]);
+        c.px(4, 4, pal[2]);
+    } else {
+        c.rect(4, 2, 2, 4, pal[1]);
+        c.px(dir > 0 ? 5 : 4, 6, pal[1]);
+        c.px(4, 2, pal[2]); c.px(4, 3, pal[2]);
+        c.px(5, 4, pal[0]); c.px(5, 5, pal[0]);
+        c.px(4, 6, pal[0]);
+    }
+    sello(l, c, x, y);
+}
+
+/** Ramita fina de 6-9 px. */
+function ramita(l, x, y, r) {
+    const c = new Lienzo(11, 11);
+    const ang = r() * Math.PI * 2;
+    const lx = Math.cos(ang), ly = Math.sin(ang);
+    for (let k = -3; k <= 3; k++) {
+        c.px(Math.round(5 + lx * k), Math.round(5 + ly * k), 'tierra0');
+        if (k > -2 && k < 2) c.px(Math.round(5 + lx * k), Math.round(5 + ly * k) - 1, 'tierra1');
+    }
+    const bx = Math.round(5 + lx * 2 - ly * 2), by = Math.round(5 + ly * 2 + lx * 2);
+    c.px(bx, by, 'tierra1');
+    sello(l, c, x, y);
+}
+
+function musgoJungla(variante) {
+    const seed = 4800 + variante * 61;
+    const l = new Lienzo(T, T);
+    const fbmA = ruidoFractal(seed, 2, 3);
+    const fbmLuz = ruidoFractal(seed + 21, 2, 2);
+    const gr = grano(seed + 1);
+    const gr2 = grano(seed + 17);
+    const r = rng(seed + 2);
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const a = fbmA(x, y);
+            const luz = fbmLuz(x, y);
+            const b = ((x + y) & 1) ? 0.018 : -0.018;
+            let col;
+            if (a < 0.41) col = 'jade0';
+            else if (a < 0.48) col = a + b < 0.45 ? 'hoja0' : 'jade0';
+            else if (a < 0.56) col = a + b < 0.52 ? 'jade0' : 'hoja1';
+            else if (a < 0.64) col = a + b < 0.6 ? 'hoja1' : 'hoja1';
+            else col = 'hoja2';
+            if (a < 0.44 && gr2(x, y) > 0.6) col = 'hoja0';
+            // celajes de musgo más vivo (manchas suaves con borde tramado)
+            const c = ((x + 2 * y) % 4 === 0) ? 0.022 : -0.012;
+            if (luz > 0.59) {
+                if (luz + c > 0.62) col = a > 0.54 ? 'hoja2' : 'hoja1';
+                if (luz + c > 0.68) col = 'hoja2';
+                if (luz + c > 0.73) col = 'hoja3';
+                if (luz + c > 0.78) col = gr(x + 3, y + 7) > 0.45 ? 'hoja4' : 'hoja3';
+            }
+            // sombras hondas
+            if (luz < 0.37) {
+                if (luz + c < 0.34) col = 'jade0';
+                if (luz + c < 0.30) col = (a < 0.5 || gr2(x + 3, y + 1) > 0.5) ? 'hoja0' : 'jade0';
+            }
+            l.px(x, y, col);
+        }
+    }
+    // Matitas de musgo esponjoso
+    for (let i = 0; i < 7; i++) {
+        const c = new Lienzo(11, 8);
+        const ancho = 5 + Math.floor(r() * 3);
+        c.rect(3, 4, ancho, 2, 'hoja2');
+        c.rect(3, 3, ancho - 1, 1, 'hoja2');
+        c.px(4, 3, 'hoja3'); c.px(5, 3, 'hoja4'); c.px(6, 3, 'hoja3');
+        c.px(4, 5, 'jade1');
+        c.rect(2, 6, ancho + 1, 1, 'jade0');
+        c.px(3 + ancho, 6, 'hoja0');
+        sello(l, c, Math.floor(r() * T), Math.floor(r() * T));
+    }
+    // Hojarasca y ramitas
+    const tipos = ['verde', 'ambar', 'marron', 'jade'];
+    for (let i = 0; i < 5; i++) {
+        hojitaCaida(l, Math.floor(r() * T), Math.floor(r() * T), r, tipos[(i + variante * 2) % tipos.length]);
+    }
+    ramita(l, Math.floor(r() * T), Math.floor(r() * T), r);
+    if (variante === 1) {
+        hojitaCaida(l, Math.floor(r() * T), Math.floor(r() * T), r, 'ambar');
+        for (const [x, y] of [[18, 44], [47, 21]]) {
+            px(l, x, y, 'crema'); px(l, x + 1, y, 'hoja4'); px(l, x, y + 1, 'hoja3');
+        }
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
+// PASTO DE SABANA (2 variantes): dorado seco con matas claras y olivo disperso
+// ---------------------------------------------------------------------------
+
+function sabana(variante) {
+    const seed = 4900 + variante * 43;
+    const l = new Lienzo(T, T);
+    const fbm = ruidoFractal(seed, 3, 3);
+    const gr = grano(seed + 1);
+    const gr2 = grano(seed + 17);
+    const r = rng(seed + 2);
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const v = fbm(x, y);
+            const b = ((x + 2 * y) % 4 === 0) ? 0.014 : -0.01;
+            let col;
+            if (v < 0.39) col = v + b < 0.36 ? 'oro1' : 'arena1';
+            else if (v < 0.49) col = v + b < 0.44 ? 'arena1' : 'arena2';
+            else if (v < 0.64) col = 'arena2';
+            else if (v < 0.77) col = v + b < 0.7 ? 'arena2' : 'arena3';
+            else col = 'arena3';
+            l.px(x, y, col);
+        }
+    }
+    // grano de paja (muy disperso)
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const g = gr(x + 13, y + 7);
+            if (g > 0.965) px(l, x, y, 'arena3');
+            else if (g < 0.032) px(l, x, y, 'oro1');
+        }
+    }
+    // Ondas de viento secas
+    for (let i = 0; i < 2; i++) {
+        const base = 12 + i * 30 + r() * 8;
+        const fase = r() * T;
+        const x0 = Math.floor(r() * T);
+        const x1 = x0 + 24 + Math.floor(r() * 16);
+        for (let x = x0; x <= x1; x++) {
+            const u = (x - x0) / (x1 - x0);
+            const env = Math.sin(Math.PI * u);
+            const y = Math.round(base + 2.2 * Math.sin(((x + fase) / 26) * Math.PI * 2) * env);
+            if (env > 0.4) {
+                px(l, x, y, 'oro2');
+                if (env > 0.7) px(l, x, y - 1, 'arena3');
+            }
+        }
+    }
+    // Briznas sueltas: mezcla de hierba oliva y paja
+    for (let i = 0; i < 34; i++) {
+        const x = Math.floor(r() * T), y = Math.floor(r() * T);
+        const verde = i % 5 < 2;
+        const col = verde ? (i % 3 === 0 ? 'hoja3' : 'hoja2') : (i % 3 === 0 ? 'oro2' : 'arena3');
+        const base = verde ? (i % 3 === 0 ? 'hoja2' : 'hoja1') : 'oro1';
+        px(l, x, y, base);
+        px(l, x, y - 1, col);
+        if (r() > 0.35) {
+            px(l, x + 1, y - 2, col);
+            if (r() > 0.5) px(l, x + 2, y - 3, verde ? 'hoja4' : 'arena3');
+        }
+    }
+    // Matas de hierba seca (verde oliva y dorado)
+    for (let i = 0; i < 7; i++) {
+        const x = Math.floor(r() * T), y = Math.floor(r() * T);
+        const capa = new Lienzo(13, 11);
+        const briznas = 3 + Math.floor(r() * 3);
+        for (let k = 0; k < briznas; k++) {
+            const inc = (k - (briznas - 1) / 2) * 1.9 + (r() - 0.5);
+            const alto = 4 + Math.floor(r() * 4);
+            const verde = (k + i) % 2 === 0;
+            for (let s = 1; s <= alto; s++) {
+                const xx = 6 + Math.round((inc * s) / alto);
+                const col = s === alto ? (verde ? (k % 2 === 0 ? 'hoja4' : 'hoja3') : 'oro3') : s > 1 ? (verde ? 'hoja3' : 'oro2') : (verde ? 'hoja2' : 'arena1');
+                capa.px(xx, 8 - s, col);
+            }
+        }
+        capa.px(6, 8, 'oro1'); capa.px(5, 8, 'tierra2'); capa.px(7, 8, 'hoja1');
+        sello(l, capa, x, y + 1);
+    }
+    // Piedrecillas y ramitas
+    for (let i = 0; i < 2; i++) {
+        const c = new Lienzo(7, 7);
+        c.rect(3, 3, 3, 2, 'piedra2');
+        c.px(3, 3, 'piedra4'); c.px(4, 3, 'piedra3'); c.px(5, 4, 'piedra1'); c.px(4, 5, 'arena0');
+        sello(l, c, Math.floor(r() * T), Math.floor(r() * T));
+    }
+    ramita(l, Math.floor(r() * T), Math.floor(r() * T), r);
+    if (variante === 1) {
+        const c = new Lienzo(7, 7);
+        c.px(3, 2, 'oro3'); c.px(2, 3, 'oro3'); c.px(4, 3, 'oro3'); c.px(3, 4, 'oro2'); c.px(3, 3, 'tierra1');
+        c.px(3, 5, 'hoja2'); c.px(4, 4, 'hoja3');
+        sello(l, c, 44, 17);
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
+// BOSQUE ÁMBAR (2 variantes): hojarasca otoñal cálida
+// ---------------------------------------------------------------------------
+
+function bosqueAmbar(variante) {
+    const seed = 5000 + variante * 53;
+    const l = new Lienzo(T, T);
+    const fbm = ruidoFractal(seed, 3, 3);
+    const fbmLuz = ruidoFractal(seed + 7, 2, 2);
+    const gr = grano(seed + 1);
+    const r = rng(seed + 2);
+    rellenarRuido(l, (x, y) => fbm(x, y) + (gr(x, y) - 0.5) * 0.05, ['tierra1', 'tierra2', 'tierra2', 'arena0', 'arena1'], [0.41, 0.5, 0.62, 0.74]);
+    // Claros cálidos y sombras
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const luz = fbmLuz(x, y);
+            const g = gr(x + 17, y + 5);
+            if (luz > 0.63 && g > 0.55) {
+                const c = l.colorEn(x, y);
+                // aclarar un punto las zonas iluminadas
+                if (c && c[0] === 0x7d && c[1] === 0x53) l.px(x, y, 'tierra2');
+                else if (c && c[0] === 0xa0 && c[1] === 0x6f) l.px(x, y, 'arena0');
+                else if (c && c[0] === 0xa8 && c[1] === 0x7c) l.px(x, y, 'arena1');
+            } else if (luz < 0.38 && g < 0.5) {
+                const c = l.colorEn(x, y);
+                if (c && c[0] === 0xa0 && c[1] === 0x6f) l.px(x, y, 'tierra1');
+                else if (c && c[0] === 0x7d && c[1] === 0x53) l.px(x, y, 'tierra0');
+            }
+        }
+    }
+    for (let y = 0; y < T; y++) {
+        for (let x = 0; x < T; x++) {
+            const g = gr(x + 23, y + 9);
+            if (g > 0.978) px(l, x, y, 'arena1');
+            else if (g < 0.022) px(l, x, y, 'tierra0');
+        }
+    }
+    // Hojarasca: hojas rojas, doradas, ámbar y marrones
+    const tipos = ['roja', 'oro', 'ambar', 'marron', 'oro', 'roja', 'ambar', 'marron', 'verde'];
+    for (let i = 0; i < 16; i++) {
+        hojitaCaida(l, Math.floor(r() * T), Math.floor(r() * T), r, tipos[(i + variante * 3) % tipos.length]);
+    }
+    // Ramitas y piedrecillas
+    ramita(l, Math.floor(r() * T), Math.floor(r() * T), r);
+    ramita(l, Math.floor(r() * T), Math.floor(r() * T), r);
+    for (let i = 0; i < 2; i++) {
+        const c = new Lienzo(7, 7);
+        c.rect(3, 3, 3, 2, 'piedra2');
+        c.px(3, 3, 'piedra4'); c.px(4, 3, 'piedra3'); c.px(5, 4, 'piedra1'); c.px(4, 5, 'tierra0');
+        sello(l, c, Math.floor(r() * T), Math.floor(r() * T));
+    }
+    // Setitas de otoño en la variante 1
+    if (variante === 1) {
+        const hongo = (x, y, grande) => {
+            const c = new Lienzo(9, 9);
+            const r0 = grande ? 4 : 3;
+            c.elipse(4, 3, r0, r0 * 0.62, 'rojo2');
+            c.rect(3 + (grande ? 1 : 0), 4, 2 - (grande ? 1 : 0), 3, 'crema');
+            c.px(3, 2, 'crema'); c.px(5, 3, 'crema'); c.px(4, 2, 'rojo1'); c.px(2, 4, 'rojo1');
+            sello(l, c, x, y);
+        };
+        hongo(22, 30, true);
+        hongo(28, 33, false);
+    }
+    return l;
+}
+
+// ---------------------------------------------------------------------------
 // API del módulo
 // ---------------------------------------------------------------------------
 
@@ -542,5 +814,8 @@ export const SUELOS = {
     pasto,
     pastoFlorido,
     camino,
-    losaTemplo
+    losaTemplo,
+    musgoJungla,
+    sabana,
+    bosqueAmbar
 };

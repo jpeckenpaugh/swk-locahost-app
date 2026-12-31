@@ -4,8 +4,11 @@
  * Keeper Mango — the village storekeeper.
  *
  * Original dialogue for Wukong Isle. Speaks about supplies, gear and the
- * island's routes in a practical, cheerful voice.
+ * island's routes in a practical, cheerful voice. Greetings record meeting
+ * Mango for “The Tide Pearl” quest and offer a state-aware hint.
  */
+
+const tide = require('../../quests/tide.js');
 
 module.exports = {
 
@@ -21,7 +24,17 @@ module.exports = {
             words: ['hello', 'hi', 'hey', 'greetings', 'good morning', 'good day', 'morning', 'well met'],
             greeting: true,
             say: (npc, player) => {
-                npc.say('Hello there, ' + player.getName() + '! Keeper Mango at your service. Looking for "gear", "peaches", "bananas", or news of the "regions"?');
+                const greeting = 'Hello there, ' + player.getName() +
+                    '! Keeper Mango at your service. Looking for "gear", "peaches", "bananas", or news of the "regions"?';
+                tide.meetVillager(player, 'mango');
+                npc.say(greeting + ' ' + tide.hintFor(player, 'mango'));
+            }
+        },
+        {
+            words: ['quest', 'quests', 'mission', 'missions', 'task', 'tide', 'tide pearl', 'pearl', 'elder', 'reward', 'rewards'],
+            say: (npc, player) => {
+                tide.meetVillager(player, 'mango');
+                npc.say('Keeper Mango: “' + tide.hintFor(player, 'mango') + '”');
             }
         },
         {

@@ -777,6 +777,172 @@ export function guijarrosRio() {
     return contornear(arte);
 }
 
+// ---------------------------------------------------------------------------
+// 40309 · PERLA DE MAREA
+// ---------------------------------------------------------------------------
+
+export function perlaMarea() {
+    const arte = nueva();
+    // Remolino de agua detrás
+    const ola = nueva();
+    trazo(ola, [[11, 46], [17, 54], [31, 58], [46, 55], [54, 47], [52, 40]], 4.2, 2.4, 'crema', 5);
+    trazo(ola, [[45, 52], [36, 56], [24, 55], [16, 51]], 3.2, 2.2, 'crema', 4);
+    vol(ola, ['agua0', 'agua1', 'agua2', 'agua3', 'agua4'], { radio: 4.2, dither: 0.3, sesgo: 0.06 });
+    for (const [x, y] of [[14, 44], [18, 48], [24, 51], [33, 53], [43, 51], [50, 46], [54, 42]]) {
+        if (ola.hay(x, y)) {
+            ola.px(x, y, 'crema');
+            if (ola.hay(x + 1, y + 1)) ola.px(x + 1, y + 1, 'agua4');
+        }
+    }
+    conCerco(arte, ola, 'tinta');
+
+    // Concha en abanico (rosa-crema) que sostiene la perla
+    const concha = nueva();
+    concha.elipse(32, 40, 17, 15.5, 'crema');
+    for (let y = 0; y < 36; y++) {
+        for (let x = 0; x < 64; x++) {
+            if (concha.hay(x, y)) concha.borrar(x, y);
+        }
+    }
+    concha.elipse(32, 40, 17, 15.5, 'crema');
+    // festón inferior
+    for (let k = -3; k <= 3; k++) {
+        concha.disco(32 + k * 4.6, 51.5 + Math.abs(k) * -0.9 + 1.4, 3.4, 'crema');
+    }
+    vol(concha, ['rojo0', 'rojo1', 'rosa', 'piel2', 'crema'], { radio: 8, dither: 0.32, sesgo: 0.05 });
+    // costillas radiales
+    for (let k = -3; k <= 3; k++) {
+        const ang = Math.PI / 2 + k * 0.34;
+        for (let d = 3; d <= 18; d++) {
+            const x = Math.round(32 + Math.cos(ang) * d * 0.95), y = Math.round(41 + Math.sin(ang) * d * 0.82);
+            if (concha.hay(x, y)) {
+                concha.px(x, y, k % 2 === 0 ? 'rojo1' : 'crema');
+                if (k % 2 === 0 && concha.hay(x + 1, y)) concha.px(x + 1, y, 'piel2');
+            }
+        }
+    }
+    // charnela
+    concha.rectRedondo(28, 38, 8, 5, 2, 'rojo1');
+    concha.px(29, 39, 'rosa');
+    conCerco(arte, concha, 'tinta');
+
+    // Perla luminosa
+    const perla = nueva();
+    perla.disco(32, 27, 10.6, 'crema');
+    vol(perla, ['agua1', 'agua2', 'agua2', 'agua3', 'agua4', 'crema'], { radio: 9, dither: 0.3, sesgo: 0.08 });
+    // iridiscencias: reflejo verde-jade abajo-izquierda, rosa tenue abajo-derecha
+    for (const [x, y, c] of [[24, 33, 'jade1'], [25, 34, 'jade1'], [26, 35, 'hoja4'], [27, 35, 'jade1'], [24, 34, 'hoja4'], [38, 33, 'rosa'], [39, 32, 'rosa'], [37, 34, 'piel2'], [33, 36, 'agua4'], [37, 29, 'agua4'], [23, 29, 'hoja4']]) {
+        if (perla.hay(x, y)) perla.px(x, y, c);
+    }
+    // brillo especular
+    perla.elipse(27.5, 22.6, 2.8, 2.1, 'crema');
+    perla.disco(26, 22, 1.2, 'crema');
+    perla.px(33, 19, 'crema');
+    perla.px(34, 20, 'crema');
+    conCerco(arte, perla, 'tinta');
+
+    // Ola delantera abrazando la base de la perla
+    const ola2 = nueva();
+    trazo(ola2, [[20, 39], [24, 43], [33, 44.5], [41, 42.6], [46, 38]], 3.0, 2.2, 'crema', 4);
+    vol(ola2, ['agua1', 'agua2', 'agua3', 'agua4', 'crema'], { radio: 3.2, dither: 0.28, sesgo: 0.08 });
+    for (const [x, y] of [[23, 40], [27, 42], [31, 42], [36, 42], [40, 40]]) {
+        if (ola2.hay(x, y)) ola2.px(x, y, 'crema');
+    }
+    conCerco(arte, ola2, 'tinta');
+
+    // Destellos y gotitas
+    for (const [x, y, c] of [[14, 26, 'crema'], [15, 26, 'crema'], [14, 27, 'crema'], [15, 27, 'agua4'], [49, 22, 'crema'], [50, 22, 'crema'], [49, 23, 'agua4'], [16, 36, 'agua4'], [48, 34, 'crema'], [44, 12, 'agua4'], [45, 13, 'crema']]) {
+        arte.px(x, y, c);
+    }
+    return contornear(arte);
+}
+
+// ---------------------------------------------------------------------------
+// 40310 · DIADEMA FORJADA AL SOL
+// ---------------------------------------------------------------------------
+
+export function diademaSolar() {
+    const arte = nueva();
+    // Rayos del sol detrás del aro (abanico superior)
+    const rayos = nueva();
+    const cx = 32, cy = 34;
+    for (let i = 0; i < 11; i++) {
+        const ang = -Math.PI * 0.92 + (i / 10) * Math.PI * 0.84;
+        const largo = i % 2 === 0 ? 13.5 : 8.5;
+        const r0 = 9.5;
+        const ax = cx + Math.cos(ang - 0.1) * r0, ay = cy + Math.sin(ang - 0.1) * r0;
+        const bx = cx + Math.cos(ang + 0.1) * r0, by = cy + Math.sin(ang + 0.1) * r0;
+        const tx = cx + Math.cos(ang) * (r0 + largo), ty = cy + Math.sin(ang) * (r0 + largo);
+        const rayo = nueva();
+        rayo.poligono([[ax, ay], [bx, by], [tx, ty]], 'crema');
+        vol(rayo, i % 2 === 0 ? ['oro0', 'oro1', 'oro2', 'oro2', 'oro3'] : ['oro1', 'oro2', 'oro2', 'oro3', 'crema'], { radio: 3, dither: 0.22, sesgo: 0.06 });
+        rayos.poner(rayo);
+    }
+    conCerco(arte, rayos, 'tinta');
+
+    // Aro: elipse exterior y hueco interior desplazado
+    const aro = nueva();
+    aro.elipse(32, 34.5, 19.5, 11.6, 'crema');
+    for (let y = 16; y <= 50; y++) {
+        for (let x = 8; x <= 56; x++) {
+            const nx = (x - 32) / 13.8, ny = (y - 32.4) / 4.8;
+            if (nx * nx + ny * ny <= 1 && aro.hay(x, y)) {
+                aro.borrar(x, y);
+            }
+        }
+    }
+    vol(aro, ['oro0', 'oro1', 'oro2', 'oro2', 'oro3'], { radio: 4.2, dither: 0.25, sesgo: 0.05 });
+    // calados y brillos blanco-dorados
+    for (const [x, y] of [[14, 36], [20, 40], [44, 40], [50, 36], [26, 24], [38, 24]]) {
+        if (aro.hay(x, y)) aro.px(x, y, 'oro0');
+    }
+    for (const [x, y, c] of [[16, 30, 'crema'], [17, 30, 'crema'], [18, 31, 'crema'], [47, 31, 'crema'], [48, 30, 'crema'], [24, 23, 'crema'], [40, 23, 'crema'], [12, 35, 'oro3'], [51, 35, 'oro3']]) {
+        if (aro.hay(x, y)) aro.px(x, y, c);
+    }
+    conCerco(arte, aro, 'tinta');
+
+    // Remate solar frontal
+    const sol = nueva();
+    for (let a = 0; a < 16; a++) {
+        const ang = (a / 16) * Math.PI * 2 + 0.196;
+        const r0 = 8.2, r1 = a % 2 === 0 ? 12.2 : 9.8;
+        for (let k = Math.ceil(r0); k <= Math.round(r1); k++) {
+            sol.disco(32 + Math.cos(ang) * k, 39.4 + Math.sin(ang) * k * 0.9, 1.3, 'crema');
+        }
+    }
+    vol(sol, ['oro1', 'oro2', 'oro2', 'oro3', 'crema'], { radio: 4, dither: 0.22, sesgo: 0.08 });
+    sol.disco(32, 39.4, 6.6, 'oro1');
+    sol.disco(32, 39.4, 5.8, 'oro2');
+    sol.disco(31.6, 39.0, 4.8, 'oro3');
+    sol.disco(31.2, 38.5, 3.2, 'crema');
+    sol.px(30, 37, 'crema');
+    sol.px(29, 38, 'crema');
+    sol.px(34, 42, 'oro1');
+    sol.px(35, 41, 'oro1');
+    sol.px(26, 39, 'oro3');
+    sol.px(38, 39, 'oro2');
+    // pequeñas volutas laterales
+    for (const s of [-1, 1]) {
+        sol.disco(32 + s * 9.4, 39.6, 2.6, 'crema');
+    }
+    const solVol = nueva();
+    solVol.poner(sol);
+    solVol.volumen(['oro0', 'oro1', 'oro2', 'oro2', 'oro3'], { radio: 2.4, dither: 0.2, sesgo: 0.1 });
+    // repintar el núcleo blanco encima del volumen
+    solVol.disco(31.6, 39.0, 4.2, 'oro3');
+    solVol.disco(31.2, 38.5, 2.8, 'crema');
+    solVol.px(30, 37, 'crema');
+    solVol.px(29, 38, 'crema');
+    solVol.px(32, 39, 'crema');
+    conCerco(arte, solVol, 'tinta');
+
+    // Destellos
+    for (const [x, y, c] of [[10, 22, 'crema'], [11, 22, 'crema'], [10, 23, 'crema'], [9, 22, 'oro3'], [52, 24, 'crema'], [53, 24, 'crema'], [52, 25, 'crema'], [54, 24, 'oro3'], [32, 7, 'crema'], [31, 8, 'oro3'], [33, 8, 'oro3'], [32, 6, 'oro3'], [14, 14, 'crema'], [49, 13, 'crema'], [13, 15, 'oro3'], [48, 14, 'oro3']]) {
+        arte.px(x, y, c);
+    }
+    return contornear(arte);
+}
+
 export const EQUIPO = {
     restos: { id: 40205, nombre: 'beast remains', dibujo: restosBestia },
     filoDorado: { id: 40301, nombre: 'golden fillet', dibujo: filoDorado },
@@ -786,5 +952,7 @@ export const EQUIPO = {
     cuentasJade: { id: 40305, nombre: 'jade prayer beads', dibujo: cuentasJade },
     bastonRuyi: { id: 40306, nombre: 'ruyi staff', dibujo: bastonRuyi },
     calabaza: { id: 40307, nombre: 'magic gourd', dibujo: calabazaMagica },
-    guijarros: { id: 40308, nombre: 'river pebbles', dibujo: guijarrosRio }
+    guijarros: { id: 40308, nombre: 'river pebbles', dibujo: guijarrosRio },
+    perlaMarea: { id: 40309, nombre: 'tide pearl', dibujo: perlaMarea },
+    diademaSolar: { id: 40310, nombre: 'sunforged circlet', dibujo: diademaSolar }
 };

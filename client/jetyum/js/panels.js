@@ -1,5 +1,266 @@
 import { SLOT_INSIDE } from '../../../shared/js/protocol.mjs';
 import { pintarIconos, svgDe } from './iconos.js';
+import * as itemtypesPorDefecto from './itemtypes.js';
+
+/**
+ * LOS GLOBOS DE OBJETO (equipo, mochila y contenedores).
+ *
+ * El `title` de cada casilla lleva ya el texto completo -nombre, ranura o cantidad, valores y
+ * descripcion- para que funcione sin JavaScript y para las pruebas. Encima, un unico
+ * `#item-tooltip` colgado del body pinta lo mismo con un poco de estilo, pegado al raton.
+ * Es UNO solo y se reutiliza: crear uno por casilla llenaria el DOM y se quedaria pegado al
+ * repintar el panel. No recibe el raton (`pointer-events: none`) y se esconde al pulsar para no
+ * estorbar al arrastre.
+ */
+const ORDEN_VALORES = ['attack', 'defense', 'armor', 'weight', 'range', 'containerSize', 'slotType', 'weaponType'];
+const ETIQUETAS_VALOR = {
+    attack: 'Attack', defense: 'Defense', armor: 'Armor', weight: 'Weight', range: 'Range',
+    containerSize: 'Slots', slotType: 'Slot', weaponType: 'Type'
+};
+const ATRIBUTOS_TOOLTIP = ['data-item-id', 'data-item-nombre', 'data-item-meta', 'data-item-stats', 'data-item-desc'];
+
+function escaparHtml(texto) {
+    return String(texto === null || texto === undefined ? '' : texto)
+        .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+/** Convierte los `valores` de un objeto en una linea legible para el globo. */
+function formatearValores(valores) {
+    if (!valores || typeof valores !== 'object') {
+        return '';
+    }
+    const partes = [];
+    ORDEN_VALORES.forEach((clave) => {
+        if (!Object.prototype.hasOwnProperty.call(valores, clave)) {
+            return;
+        }
+        const valor = valores[clave];
+        if (valor === null || valor === undefined || valor === '' ||
+            (typeof valor === 'number' && !Number.isFinite(valor))) {
+            return;
+        }
+        let texto;
+        if (clave === 'weight') {
+            const n = Number(valor);
+            texto = Number.isFinite(n) ? (n / 100).toFixed(2) + ' oz' : String(valor);
+        } else if (clave === 'attack' || clave === 'defense' || clave === 'armor') {
+            const n = Number(valor);
+            texto = Number.isFinite(n) ? (n >= 0 ? '+' : '') + n : String(valor);
+        } else if (clave === 'containerSize') {
+            texto = String(valor);
+        } else {
+            texto = String(valor);
+        }
+        partes.push(ETIQUETAS_VALOR[clave] + ' ' + texto);
+    });
+    return partes.join(' · ');
+}
+
+/**
+ * Los datos de un globo para un objeto. `nombre` ya puede llevar la cantidad, y `meta` la ranura u
+ * otra pista corta; `nota` solo va al `title`, no al globo.
+ */
+export function datosTooltipItem(typeId, nombre, meta, itemtypesModulo, nota) {
+    const modulo = itemtypesModulo || {};
+    const descripcionDe = typeof modulo.descripcionDe === 'function'
+        ? modulo.descripcionDe.bind(modulo) : itemtypesPorDefecto.descripcionDe;
+    const valoresDe = typeof modulo.valoresDe === 'function'
+        ? modulo.valoresDe.bind(modulo) : itemtypesPorDefecto.valoresDe;
+    let descripcion = '';
+    let valores = {};
+    try {
+        descripcion = String(descripcionDe(typeId) || '');
+    } catch (e) { /* sin tabla: el globo sale sin descripcion */ }
+    try {
+        valores = valoresDe(typeId) || {};
+    } catch (e) { /* sin tabla: el globo sale sin valores */ }
+    const stats = formatearValores(valores);
+    const titulo = [nombre, meta, stats, descripcion, nota]
+        .filter((parte) => parte !== null && parte !== undefined && parte !== '')
+        .join('\n');
+    return {
+        typeId: typeId,
+        nombre: String(nombre || ''),
+        meta: String(meta || ''),
+        stats: stats,
+        descripcion: descripcion,
+        title: titulo
+    };
+}
+
+/** Los atributos HTML del globo, incluido el `title` completo, para los `innerHTML` de las rejillas. */
+export function atributosHtmlTooltip(datos) {
+    return ATRIBUTOS_TOOLTIP.map((nombre, i) => {
+        const valores = [datos.typeId, datos.nombre, datos.meta, datos.stats, datos.descripcion];
+        return ' ' + nombre + '="' + escaparHtml(valores[i]) + '"';
+    }).join('') + ' title="' + escaparHtml(datos.title) + '"';
+}
+
+function limpiarAtributosTooltip(elemento) {
+    ATRIBUTOS_TOOLTIP.forEach((nombre) => elemento.removeAttribute(nombre));
+}
+
+function aplicarAtributosTooltip(elemento, datos) {
+    limpiarAtributosTooltip(elemento);
+    elemento.setAttribute('data-item-id', String(datos.typeId));
+    elemento.setAttribute('data-item-nombre', datos.nombre);
+    elemento.setAttribute('data-item-meta', datos.meta);
+    elemento.setAttribute('data-item-stats', datos.stats);
+    elemento.setAttribute('data-item-desc', datos.descripcion);
+    elemento.setAttribute('title', datos.title);
+}
+
+let tooltipInstalado = false;
+let tooltipElemento = null;
+let tooltipActual = null;
+
+function obtenerTooltip() {
+    if (typeof document === 'undefined' || !document.body) {
+        return null;
+    }
+    if (tooltipElemento && tooltipElemento.isConnected) {
+        return tooltipElemento;
+    }
+    tooltipElemento = document.getElementById('item-tooltip');
+    if (!tooltipElemento) {
+        tooltipElemento = document.createElement('div');
+        tooltipElemento.id = 'item-tooltip';
+        tooltipElemento.setAttribute('role', 'tooltip');
+        tooltipElemento.hidden = true;
+        document.body.appendChild(tooltipElemento);
+    }
+    return tooltipElemento;
+}
+
+/** Esconde el globo. Se llama al salir, al hacer scroll, al pulsar y al repintar. */
+export function ocultarTooltipItem() {
+    if (tooltipElemento) {
+        tooltipElemento.hidden = true;
+        tooltipElemento.innerHTML = '';
+    }
+    tooltipActual = null;
+}
+
+function colocarTooltip(x, y) {
+    if (!tooltipElemento || tooltipElemento.hidden) {
+        return;
+    }
+    const margen = 8;
+    const ancho = tooltipElemento.offsetWidth || 240;
+    const alto = tooltipElemento.offsetHeight || 80;
+    let izquierda = x + 14;
+    let arriba = y + 18;
+    if (izquierda + ancho > window.innerWidth - margen) {
+        izquierda = x - ancho - 14;
+    }
+    if (arriba + alto > window.innerHeight - margen) {
+        arriba = y - alto - 14;
+    }
+    izquierda = Math.max(margen, Math.min(izquierda, window.innerWidth - ancho - margen));
+    arriba = Math.max(margen, Math.min(arriba, window.innerHeight - alto - margen));
+    tooltipElemento.style.left = Math.round(izquierda) + 'px';
+    tooltipElemento.style.top = Math.round(arriba) + 'px';
+}
+
+function elementoConTooltip(evento) {
+    if (!evento || !evento.target) {
+        return null;
+    }
+    const objetivo = evento.target.nodeType === 1 ? evento.target : evento.target.parentElement;
+    if (!objetivo || typeof objetivo.closest !== 'function') {
+        return null;
+    }
+    return objetivo.closest('.arrastrable[data-item-id], .slot[data-item-id], [data-item-id]');
+}
+
+function mostrarTooltipPara(elemento, x, y) {
+    const tip = obtenerTooltip();
+    if (!tip) {
+        return;
+    }
+    const nombre = elemento.getAttribute('data-item-nombre') || '';
+    const meta = elemento.getAttribute('data-item-meta') || '';
+    const stats = elemento.getAttribute('data-item-stats') || '';
+    const descripcion = elemento.getAttribute('data-item-desc') || '';
+    let html = '<div class="it-nombre">' + escaparHtml(nombre) + '</div>';
+    if (meta) {
+        html += '<div class="it-meta">' + escaparHtml(meta) + '</div>';
+    }
+    if (stats) {
+        html += '<div class="it-stats">' + stats.split(' · ').filter(Boolean)
+            .map((parte) => '<span class="it-stat">' + escaparHtml(parte) + '</span>').join('') + '</div>';
+    }
+    if (descripcion) {
+        html += '<div class="it-desc">' + escaparHtml(descripcion) + '</div>';
+    }
+    tip.innerHTML = html;
+    tip.hidden = false;
+    tooltipActual = elemento;
+    colocarTooltip(x, y);
+}
+
+function alEntrarTooltip(evento) {
+    if (evento.pointerType === 'touch') {
+        return;
+    }
+    const elemento = elementoConTooltip(evento);
+    if (!elemento) {
+        ocultarTooltipItem();
+        return;
+    }
+    mostrarTooltipPara(elemento, Number(evento.clientX) || 0, Number(evento.clientY) || 0);
+}
+
+function alMoverTooltip(evento) {
+    if (evento.pointerType === 'touch' || !tooltipElemento || tooltipElemento.hidden) {
+        return;
+    }
+    const elemento = elementoConTooltip(evento);
+    if (!elemento) {
+        ocultarTooltipItem();
+        return;
+    }
+    if (elemento !== tooltipActual) {
+        mostrarTooltipPara(elemento, Number(evento.clientX) || 0, Number(evento.clientY) || 0);
+        return;
+    }
+    colocarTooltip(Number(evento.clientX) || 0, Number(evento.clientY) || 0);
+}
+
+/** Instala una sola vez los escuchadores del globo. Es idempotente. */
+export function asegurarTooltipItems() {
+    if (typeof document === 'undefined' || !document.body) {
+        return;
+    }
+    obtenerTooltip();
+    if (tooltipInstalado) {
+        return;
+    }
+    tooltipInstalado = true;
+    document.addEventListener('pointerover', alEntrarTooltip, true);
+    document.addEventListener('mouseover', alEntrarTooltip, true);
+    document.addEventListener('pointermove', alMoverTooltip, true);
+    document.addEventListener('mousemove', alMoverTooltip, true);
+    document.addEventListener('pointerdown', ocultarTooltipItem, true);
+    document.addEventListener('mousedown', ocultarTooltipItem, true);
+    document.addEventListener('dragstart', ocultarTooltipItem, true);
+    document.addEventListener('scroll', ocultarTooltipItem, true);
+    document.addEventListener('pointerout', (evento) => {
+        if (!evento.relatedTarget) {
+            ocultarTooltipItem();
+        }
+    }, true);
+    document.addEventListener('pointerup', (evento) => {
+        if (evento.pointerType === 'touch') {
+            ocultarTooltipItem();
+        }
+    }, true);
+    document.addEventListener('pointercancel', ocultarTooltipItem, true);
+    document.documentElement.addEventListener('mouseleave', ocultarTooltipItem);
+    window.addEventListener('blur', ocultarTooltipItem);
+    window.addEventListener('resize', ocultarTooltipItem);
+    window.addEventListener('wheel', ocultarTooltipItem, { passive: true });
+}
 
 /**
  * Los dos paneles del cliente: el equipo -con la mochila- y los stats.
@@ -301,6 +562,7 @@ let pendiente = false;
 export function crearPanelEquipo() {
     const contenedor = document.getElementById(ID.ranuras);
 
+    asegurarTooltipItems();
     if (!contenedor) {
         return;
     }
@@ -347,6 +609,7 @@ export function limpiarPaneles() {
     ultimaFirma = null;
     firmaAtributos = null;
     pendiente = false;
+    ocultarTooltipItem();
     pintarEstados(null);
 
     const contenedor = document.getElementById(ID.ranuras);
@@ -438,6 +701,7 @@ export function actualizarEquipo(inventario, proveedor, itemtypes, peso) {
     // El panel nace OCULTO y se ensena en cuanto llega el primer inventario. Antes de entrar
     // al mundo no hay equipo que enseñar, y seis casillas vacias sobre la pantalla de entrada
     // solo estorban.
+    asegurarTooltipItems();
     const entradas = Array.isArray(inventario) ? inventario : [];
     const banderas = itemtypes || { esContenedor: () => false, ranuraDe: () => null };
 
@@ -496,7 +760,7 @@ export function actualizarEquipo(inventario, proveedor, itemtypes, peso) {
         }
 
         const entrada = porRanura.get(ranura.clave);
-        pintarRanura(caja, ranura, entrada, proveedor);
+        pintarRanura(caja, ranura, entrada, proveedor, itemtypes);
     });
 
     pintarMochila(entradas, proveedor, banderas, peso);
@@ -554,15 +818,16 @@ function pintarMochila(entradas, proveedor, itemtypes, peso) {
          */
         caja.innerHTML = dentro.map((entrada) => {
             const bolsa = itemtypes.esContenedor(entrada.typeId);
+            const nombre = entrada.name + (entrada.count > 1 ? ' x' + entrada.count : '');
+            const nota = bolsa
+                ? 'arrastra para moverlo; clic derecho: abrirla; suelta algo encima para meterlo dentro'
+                : 'arrastra para moverlo';
+            const datos = datosTooltipItem(entrada.typeId, nombre, 'mochila', itemtypes, nota);
             return '<div class="objeto arrastrable' + (bolsa ? ' es-contenedor' : '') + '" data-index="' + entrada.index + '" ' +
-            (bolsa ? 'data-bolsa="1" ' : '') +
-            'title="' + entrada.name + (entrada.count > 1 ? ' x' + entrada.count : '') +
-            (bolsa ? ' (arrastra para moverlo; clic derecho: abrirla; suelta algo encima para meterlo dentro)">'
-                : ' (arrastra para moverlo)">') +
+            (bolsa ? 'data-bolsa="1" ' : '') + atributosHtmlTooltip(datos).slice(1) + '>' +
             // Un hueco de contenedor como en Tibia: el dibujo a 32 y, si hay más de uno, cuántos.
             dibujarIcono(entrada.typeId, proveedor, 32, entrada.count) +
-            '<span class="nombre">' + entrada.name +
-            (entrada.count > 1 ? ' x' + entrada.count : '') + '</span>' +
+            '<span class="nombre">' + escaparHtml(nombre) + '</span>' +
             numeroDeEsquina(entrada) +
             '</div>';
         }).join('') +
@@ -620,10 +885,11 @@ function mostrarVentanaMochila(visible, contenedor) {
     }
 }
 
-function pintarRanura(caja, ranura, entrada, proveedor) {
+function pintarRanura(caja, ranura, entrada, proveedor, itemtypesModulo) {
     caja.className = 'slot';
     caja.removeAttribute('data-index');
     caja.removeAttribute('aria-label');
+    limpiarAtributosTooltip(caja);
 
     if (!entrada) {
         /*
@@ -632,7 +898,7 @@ function pintarRanura(caja, ranura, entrada, proveedor) {
          * Es lo unico que dice que ahi va un anillo. Un cuadrado gris y vacio no informa de
          * nada: no se sabe si falta el anillo o si el panel esta a medio pintar.
          */
-        caja.innerHTML = '<span class="nombre vacia">' + ranura.etiqueta + '</span>';
+        caja.innerHTML = '<span class="nombre vacia">' + escaparHtml(ranura.etiqueta) + '</span>';
         caja.title = ranura.etiqueta + ': vacia';
         return;
     }
@@ -644,7 +910,9 @@ function pintarRanura(caja, ranura, entrada, proveedor) {
      */
     caja.className = 'slot ocupada arrastrable';
     caja.dataset.index = entrada.index;
-    caja.title = entrada.name + ' (' + ranura.etiqueta + ')';
+    const nombre = entrada.name + (entrada.count > 1 ? ' x' + entrada.count : '');
+    const datos = datosTooltipItem(entrada.typeId, nombre, 'ranura: ' + ranura.etiqueta, itemtypesModulo);
+    aplicarAtributosTooltip(caja, datos);
 
     const cantidad = numeroDeEsquina(entrada);
 
@@ -655,8 +923,7 @@ function pintarRanura(caja, ranura, entrada, proveedor) {
     // una, va en la esquina y en el mismo color que las pilas del inventario, porque es el
     // mismo dato.
     caja.innerHTML = dibujo +
-        '<span class="nombre">' + entrada.name +
-        (entrada.count > 1 ? ' x' + entrada.count : '') + '</span>' +
+        '<span class="nombre">' + escaparHtml(nombre) + '</span>' +
         cantidad;
 }
 

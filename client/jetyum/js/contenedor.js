@@ -17,7 +17,14 @@
  * alejas o el cuerpo se pudre.
  */
 
-import { iconoDeObjeto, numeroDeEsquina } from './panels.js';
+import {
+    iconoDeObjeto,
+    numeroDeEsquina,
+    datosTooltipItem,
+    atributosHtmlTooltip,
+    asegurarTooltipItems,
+    ocultarTooltipItem
+} from './panels.js';
 import { pintarIconos } from './iconos.js';
 import { CONTAINER_ID } from '../../../shared/js/protocol.mjs';
 
@@ -40,6 +47,7 @@ export function crearVentanaContenedor(o) {
     /** id del contenedor → { datos, caja, pendiente } */
     const abiertos = new Map();
     let orden = 0;
+    asegurarTooltipItems();
 
     function crearCaja(id) {
         const caja = document.createElement('section');
@@ -96,19 +104,27 @@ export function crearVentanaContenedor(o) {
             const it = datos.items[i];
             // Una bolsa de dentro se ABRE con clic derecho, y lo que se suelta encima va dentro de ella.
             const bolsa = it && o.esContenedor && o.esContenedor(it.typeId);
-            huecos.push(it
-                ? '<div class="objeto arrastrable' + (bolsa ? ' es-contenedor' : '') + '" data-contenedor="' + datos.id +
-                  '" data-hueco="' + it.index + '"' + (bolsa ? ' data-bolsa="1"' : '') +
-                  ' title="' + escapar(it.name) + (it.count > 1 ? ' x' + it.count : '') +
-                  (bolsa ? ' (arrástralo para moverlo; clic derecho: abrirlo; los dos botones: mirarlo)">'
-                      : ' (arrástralo para moverlo; clic derecho: usarlo; los dos botones: mirarlo)">') +
-                  iconoDeObjeto(it.typeId, provider, 32, it.count) +
-                  numeroDeEsquina(it) + '</div>'
-                : '<div class="objeto hueco-vacio"></div>');
+            if (it) {
+                const nombre = it.name + (it.count > 1 ? ' x' + it.count : '');
+                const nota = bolsa
+                    ? 'arrástralo para moverlo; clic derecho: abrirlo; los dos botones: mirarlo'
+                    : 'arrástralo para moverlo; clic derecho: usarlo; los dos botones: mirarlo';
+                const globo = datosTooltipItem(it.typeId, nombre, '', o.itemtypes, nota);
+                huecos.push('<div class="objeto arrastrable' + (bolsa ? ' es-contenedor' : '') +
+                    '" data-contenedor="' + datos.id + '" data-hueco="' + it.index + '"' +
+                    (bolsa ? ' data-bolsa="1"' : '') + atributosHtmlTooltip(globo) + '>' +
+                    iconoDeObjeto(it.typeId, provider, 32, it.count) +
+                    numeroDeEsquina(it) + '</div>');
+            } else {
+                huecos.push('<div class="objeto hueco-vacio"></div>');
+            }
         }
+        const globoContenedor = datos.typeId !== undefined
+            ? atributosHtmlTooltip(datosTooltipItem(datos.typeId, datos.name, '',
+                o.itemtypes, propio ? 'Llevas esto: arrastra aquí para meter algo dentro.' : ''))
+            : (propio ? ' title="Llevas esto: arrastra aquí para meter algo dentro."' : '');
         caja.innerHTML =
-            '<div class="ventana-cabecera"><span class="titulo"' +
-            (propio ? ' title="Llevas esto: arrastra aquí para meter algo dentro."' : '') + '>' + escapar(datos.name) + '</span>' +
+            '<div class="ventana-cabecera"><span class="titulo"' + globoContenedor + '>' + escapar(datos.name) + '</span>' +
             // «Coger todo» sólo en los del suelo: lo de una bolsa tuya ya lo llevas.
             (propio ? '' : '<button type="button" class="boton-icono" data-coger-todo data-icono="coger" title="Coger todo (a tu mochila)"></button>') +
             '<button type="button" class="boton-icono" data-minimizar data-icono="minimizar" title="Minimizar"></button>' +
@@ -124,6 +140,7 @@ export function crearVentanaContenedor(o) {
     function quitar(id) {
         const v = abiertos.get(id);
         if (v) {
+            ocultarTooltipItem();
             v.caja.remove();
             abiertos.delete(id);
             gestor.colocar();

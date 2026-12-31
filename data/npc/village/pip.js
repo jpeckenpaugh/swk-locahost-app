@@ -4,8 +4,11 @@
  * Pip — a lively young scout of the monkey village.
  *
  * Original dialogue for Wukong Isle. Pip knows the paths and loves to talk
- * about the creatures on each side of the island.
+ * about the creatures on each side of the island. Greetings record meeting
+ * Pip for “The Tide Pearl” quest and offer a state-aware hint.
  */
+
+const tide = require('../../quests/tide.js');
 
 module.exports = {
 
@@ -21,7 +24,17 @@ module.exports = {
             words: ['hello', 'hi', 'hey', 'greetings', 'good morning', 'good day', 'morning', 'yo'],
             greeting: true,
             say: (npc, player) => {
-                npc.say('Oh! Hi, ' + player.getName() + '! I am Pip, the village scout. I know every path around here. Want to hear about the "regions" or the "monsters"?');
+                const greeting = 'Oh! Hi, ' + player.getName() +
+                    '! I am Pip, the village scout. I know every path around here. Want to hear about the "regions" or the "monsters"?';
+                tide.meetVillager(player, 'pip');
+                npc.say(greeting + ' ' + tide.hintFor(player, 'pip'));
+            }
+        },
+        {
+            words: ['quest', 'quests', 'mission', 'missions', 'task', 'tide', 'tide pearl', 'pearl', 'elder', 'reward', 'rewards'],
+            say: (npc, player) => {
+                tide.meetVillager(player, 'pip');
+                npc.say('Pip: “' + tide.hintFor(player, 'pip') + '”');
             }
         },
         {

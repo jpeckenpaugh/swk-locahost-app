@@ -1,6 +1,7 @@
 {
  "_comment": [
-  "LAS BANDERAS DE CADA OBJETO PARA EL CLIENTE: la copia de las de data/items/items.xml.",
+  "LAS BANDERAS, VALORES Y DESCRIPCIONES DE CADA OBJETO PARA EL CLIENTE: la copia de data/items/items.xml.",
+  "Cada entrada lleva `banderas` y, si los declara, `descripcion` y `valores` (attack, defense, armor, weight, range, containerSize, slotType, weaponType).",
   "NO SE EDITA A MANO: lo genera tools/generar-banderas.mjs."
  ],
  "format": "jetyum-banderas",
@@ -37,6 +38,21 @@
     "isGround": true
    }
   },
+  "40007": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40008": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40009": {
+   "banderas": {
+    "isGround": true
+   }
+  },
   "40101": {
    "banderas": {
     "blocksSolid": true,
@@ -69,6 +85,42 @@
   "40107": {
    "banderas": {
     "blocksSolid": true,
+    "blocksProjectile": true,
+    "useable": true
+   }
+  },
+  "40108": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40109": {
+   "banderas": {
+    "blocksSolid": true
+   }
+  },
+  "40110": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40111": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40112": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40113": {
+   "banderas": {
+    "blocksSolid": true,
     "blocksProjectile": true
    }
   },
@@ -78,54 +130,112 @@
     "isContainer": true,
     "containerSize": "100",
     "pickupable": true
+   },
+   "descripcion": "A sturdy traveler's pack with a jade clasp; it holds the treasures of the road.",
+   "valores": {
+    "weight": 1800,
+    "containerSize": 100,
+    "slotType": "backpack"
    }
   },
   "40202": {
    "banderas": {
     "pickupable": true,
     "stackable": true
+   },
+   "descripcion": "A sweet island peach. Right-click to eat; restores health.",
+   "valores": {
+    "weight": 100
    }
   },
   "40203": {
    "banderas": {
     "pickupable": true,
     "stackable": true
+   },
+   "descripcion": "A ripe banana from the grove. Right-click to eat; restores a little health and mana.",
+   "valores": {
+    "weight": 100
    }
   },
   "40204": {
    "banderas": {
     "pickupable": true,
     "stackable": true
+   },
+   "descripcion": "A square-holed jade coin, the everyday currency of Wukong Isle.",
+   "valores": {
+    "weight": 10
+   }
+  },
+  "40205": {
+   "banderas": {
+    "isContainer": true,
+    "containerSize": "8"
+   },
+   "descripcion": "What remains of a fallen creature. Right-click to search it for jade coins.",
+   "valores": {
+    "containerSize": 8
    }
   },
   "40301": {
    "banderas": {
     "slotType": "head",
     "pickupable": true
+   },
+   "descripcion": "A slender golden band chased with cloud-scrolls. Grants +2 Armor.",
+   "valores": {
+    "armor": 2,
+    "weight": 800,
+    "slotType": "head"
    }
   },
   "40302": {
    "banderas": {
     "slotType": "body",
     "pickupable": true
+   },
+   "descripcion": "Interlocked golden scales over crimson cloth, light enough for a monkey on the move. Grants +6 Armor.",
+   "valores": {
+    "armor": 6,
+    "weight": 5000,
+    "slotType": "body"
    }
   },
   "40303": {
    "banderas": {
     "slotType": "legs",
     "pickupable": true
+   },
+   "descripcion": "A bold tiger-pelt kilt whose striped hide turns claws and thorns aside. Grants +3 Armor.",
+   "valores": {
+    "armor": 3,
+    "weight": 2500,
+    "slotType": "legs"
    }
   },
   "40304": {
    "banderas": {
     "slotType": "feet",
     "pickupable": true
+   },
+   "descripcion": "Soft boots stitched with cloud-white soles; every step feels a little lighter. Grants +2 Armor.",
+   "valores": {
+    "armor": 2,
+    "weight": 1200,
+    "slotType": "feet"
    }
   },
   "40305": {
    "banderas": {
     "slotType": "necklace",
     "pickupable": true
+   },
+   "descripcion": "A loop of river jade with a red tassel, warm to the touch and steadying in danger. Grants +1 Armor.",
+   "valores": {
+    "armor": 1,
+    "weight": 150,
+    "slotType": "necklace"
    }
   },
   "40306": {
@@ -133,12 +243,26 @@
     "weaponType": "club",
     "slotType": "hand",
     "pickupable": true
+   },
+   "descripcion": "The Ruyi staff: a red-gold banded rod that strikes hard and guards its bearer. Attack +20, Defense +10.",
+   "valores": {
+    "attack": 20,
+    "defense": 10,
+    "weight": 2500,
+    "slotType": "hand",
+    "weaponType": "club"
    }
   },
   "40307": {
    "banderas": {
     "weaponType": "shield",
     "pickupable": true
+   },
+   "descripcion": "A green-and-gold calabash that turns blows aside. Right-click to sip a restoring draught (once per minute). Defense +10.",
+   "valores": {
+    "defense": 10,
+    "weight": 1500,
+    "weaponType": "shield"
    }
   },
   "40308": {
@@ -146,6 +270,33 @@
     "pickupable": true,
     "stackable": true,
     "slotType": "ammo"
+   },
+   "descripcion": "Smooth river pebbles for the ammunition slot. Their weight adds a little sting to each strike. Attack +3.",
+   "valores": {
+    "attack": 3,
+    "weight": 10,
+    "slotType": "ammo"
+   }
+  },
+  "40309": {
+   "banderas": {
+    "pickupable": true
+   },
+   "descripcion": "A luminous pearl wrested from the northern shallows. Its pale blue glow hums like the tide; Elder Tamarin will know its worth.",
+   "valores": {
+    "weight": 50
+   }
+  },
+  "40310": {
+   "banderas": {
+    "slotType": "head",
+    "pickupable": true
+   },
+   "descripcion": "A circlet warmed in golden sunlight, its openwork halo steadying the mind. Grants +5 Armor.",
+   "valores": {
+    "armor": 5,
+    "weight": 900,
+    "slotType": "head"
    }
   }
  }

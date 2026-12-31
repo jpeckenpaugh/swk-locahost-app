@@ -23,5 +23,14 @@
 	<item id="40202" article="a" name="peach"><attribute key="weight" value="100" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /></item>
 	<item id="40203" article="a" name="banana"><attribute key="weight" value="100" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /></item>
 	<item id="40204" article="a" name="jade coin"><attribute key="weight" value="10" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /></item>
+	<item id="40205" name="beast remains"></item>
+	<item id="40301" article="a" name="golden fillet"><attribute key="weight" value="800" /><attribute key="armor" value="2" /><attribute key="slotType" value="head" /><attribute key="pickupable" value="1" /></item>
+	<item id="40302" article="a" name="golden chain vest"><attribute key="weight" value="5000" /><attribute key="armor" value="6" /><attribute key="slotType" value="body" /><attribute key="pickupable" value="1" /></item>
+	<item id="40303" article="a" name="tiger-skin kilt"><attribute key="weight" value="2500" /><attribute key="armor" value="3" /><attribute key="slotType" value="legs" /><attribute key="pickupable" value="1" /></item>
+	<item id="40304" name="cloud-walking boots"><attribute key="weight" value="1200" /><attribute key="armor" value="2" /><attribute key="slotType" value="feet" /><attribute key="pickupable" value="1" /></item>
+	<item id="40305" name="jade prayer beads"><attribute key="weight" value="150" /><attribute key="armor" value="1" /><attribute key="slotType" value="necklace" /><attribute key="pickupable" value="1" /></item>
+	<item id="40306" article="a" name="ruyi staff"><attribute key="weight" value="2500" /><attribute key="attack" value="20" /><attribute key="defense" value="10" /><attribute key="weaponType" value="club" /><attribute key="slotType" value="hand" /><attribute key="pickupable" value="1" /></item>
+	<item id="40307" article="a" name="magic gourd"><attribute key="weight" value="1500" /><attribute key="defense" value="10" /><attribute key="weaponType" value="shield" /><attribute key="pickupable" value="1" /></item>
+	<item id="40308" name="river pebbles"><attribute key="weight" value="10" /><attribute key="attack" value="3" /><attribute key="pickupable" value="1" /><attribute key="stackable" value="1" /><attribute key="slotType" value="ammo" /></item>
 	<!-- ARTE-HD:fin -->
 </items>

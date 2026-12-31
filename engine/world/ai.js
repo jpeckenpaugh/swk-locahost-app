@@ -39,6 +39,15 @@ const CHASE_RADIUS = SIGHT_RADIUS * 2;
  */
 const LEASH_RADIUS = 15;
 
+/**
+ * Paseo de la fauna pacífica (Wukong Isle): como mucho se aleja unas pocas
+ * casillas de su punto de aparición y elige destino con poca probabilidad en
+ * cada turno, para que deambule sin convertirse en un torbellino.
+ */
+const WANDER_RADIUS = 3;
+const WANDER_CHANCE = 0.08;
+const IDLE_TURN_CHANCE = 0.02;
+
 /** Cada cuánto decide un monstruo. */
 const DEFAULT_THINK_INTERVAL = 250;
 
@@ -56,6 +65,7 @@ class MonsterAI {
 
         this.thinkInterval = opts.thinkIntervalMs || DEFAULT_THINK_INTERVAL;
         this.sightRadius = opts.sightRadius || SIGHT_RADIUS;
+        this.random = opts.random || Math.random;
 
         /** Monstruos que ya tienen un turno programado, para no duplicarlos. */
         this.scheduled = new Set();
@@ -63,7 +73,7 @@ class MonsterAI {
         this.stats = { thinks: 0, targetsFound: 0, steps: 0, attacks: 0, huidas: 0 };
 
         // Lo que hace además de pegar: hechizos, defensas, frases y cambiar de objetivo (monstruos.js).
-        this.hechizos = new HechizosDeMonstruo({ world: this.world, combat: this.combat, random: opts.random });
+        this.hechizos = new HechizosDeMonstruo({ world: this.world, combat: this.combat, random: this.random });
 
         // Un monstruo que aparece (incluidos los que reaparecen) empieza a pensar.
         if (this.world && typeof this.world.on === 'function') {
@@ -135,6 +145,15 @@ class MonsterAI {
         this.hechizos.hablar(monster, ahora);
         this.hechizos.defenderse(monster, ahora);
 
+        // Wukong Isle: un monstruo NO hostil (`flags.hostile !== true`) nunca elige
+        // objetivo ni ataca a jugadores. Sólo pasea despacio cerca de su sitio.
+        if (!this._isHostile(monster)) {
+            monster.target = null;
+            const resultado = this._wander(monster);
+            this.scheduleThink(monster);
+            return resultado;
+        }
+
         let target = this._pickTarget(monster);
         if (target) {
             const otro = this.hechizos.cambiarObjetivo(monster, target, this._playersInSight(monster), ahora);
@@ -171,6 +190,12 @@ class MonsterAI {
     // Elegir objetivo
     // -----------------------------------------------------------------------
 
+    /** ¿Es un monstruo hostil? Sólo estos eligen objetivo y atacan (Wukong Isle). */
+    _isHostile(monster) {
+        const flags = monster && monster.monsterType && monster.monsterType.flags;
+        return !!(flags && flags.hostile === true);
+    }
+
     /**
      * Decide a quién persigue.
      *
@@ -179,6 +204,9 @@ class MonsterAI {
      * cercanos sin llegar a alcanzar a ninguno.
      */
     _pickTarget(monster) {
+        if (!this._isHostile(monster)) {
+            return null;
+        }
         const current = monster.target;
 
         if (current && this._isValidTarget(monster, current)) {
@@ -218,6 +246,9 @@ class MonsterAI {
     /** Los jugadores que tiene a la vista (para cambiar de objetivo). */
     _playersInSight(monster) {
         const lista = [];
+        if (!this._isHostile(monster)) {
+            return lista;
+        }
         this.world.players.forEach((player) => {
             if (!player.isDead() && player.position.z === monster.position.z &&
                     monster.position.distanceTo(player.position) <= this.sightRadius &&
@@ -230,6 +261,9 @@ class MonsterAI {
     }
 
     _findNearestPlayer(monster) {
+        if (!this._isHostile(monster)) {
+            return null;
+        }
         let best = null;
         let bestDistance = Infinity;
 
@@ -262,6 +296,9 @@ class MonsterAI {
     // -----------------------------------------------------------------------
 
     _pursue(monster, target) {
+        if (!this._isHostile(monster)) {
+            return { acted: false, reason: 'passive' };
+        }
         monster.faceTowards(target.position);
 
         const flags = (monster.monsterType && monster.monsterType.flags) || {};
@@ -453,6 +490,112 @@ class MonsterAI {
         }
 
         return this.world.hasCreatureAt(x, y, z);
+    }
+
+    /**
+     * PASEO DE LA FAUNA PACÍFICA (Wukong Isle): un monstruo no hostil no persigue a
+     * nadie; de vez en cuando elige una casilla libre y transitable cerca de su punto
+     * de aparición y camina hasta ella con el mismo camino y el mismo `nextStepAt` que
+     * usaría un hostil. Nunca sale del radio de su spawn, ni pisa casillas ocupadas,
+     * protegidas o bloqueadas, y si no le toca moverse a veces gira la cabeza.
+     */
+    _wander(monster) {
+        const spawn = monster.spawn || monster.home || null;
+        if (!spawn || !this.world || !this.world.map) {
+            return { acted: false, reason: 'noSpawn' };
+        }
+        const z = monster.position.z;
+        const radio = Math.min(WANDER_RADIUS, LEASH_RADIUS);
+        const goal = monster.wanderGoal;
+
+        if (goal) {
+            const fueraDeRadio = goal.z !== z ||
+                Math.max(Math.abs(goal.x - spawn.x), Math.abs(goal.y - spawn.y)) > radio;
+            if (fueraDeRadio || (goal.x === monster.position.x && goal.y === monster.position.y)) {
+                monster.wanderGoal = null;
+                monster.path = null;
+            } else {
+                const moved = this._stepToward(monster, goal, monster);
+                if (!moved.moved && moved.reason !== 'exhausted') {
+                    // Algo cambió en el camino (una criatura, un muro): se descarta y
+                    // ya se elegirá otro destino más adelante.
+                    monster.wanderGoal = null;
+                    monster.path = null;
+                }
+                return { acted: moved.moved, action: 'wander', moved: moved, goal: goal };
+            }
+        }
+
+        if (this.random() < WANDER_CHANCE) {
+            const destino = this._pickWanderTile(monster, spawn, z, radio);
+            if (destino) {
+                monster.wanderGoal = destino;
+                const moved = this._stepToward(monster, destino, monster);
+                if (!moved.moved && moved.reason !== 'exhausted') {
+                    monster.wanderGoal = null;
+                    monster.path = null;
+                }
+                // Si el paso queda `exhausted` (aún no toca andar), el destino se guarda
+                // para que el siguiente turno siga el camino sin elegir otro.
+                return { acted: moved.moved, action: 'wander', moved: moved, goal: destino };
+            }
+        }
+
+        this._idleLook(monster);
+        return { acted: false, reason: 'idle' };
+    }
+
+    /** Una casilla aleatoria libre y transitable alrededor del spawn, dentro del radio. */
+    _pickWanderTile(monster, spawn, z, radio) {
+        if (!this.world || !this.world.map) {
+            return null;
+        }
+        for (let intento = 0; intento < 8; intento += 1) {
+            const dx = Math.floor(this.random() * (radio * 2 + 1)) - radio;
+            const dy = Math.floor(this.random() * (radio * 2 + 1)) - radio;
+            if (dx === 0 && dy === 0) {
+                continue;
+            }
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > LEASH_RADIUS) {
+                continue;
+            }
+            const x = spawn.x + dx;
+            const y = spawn.y + dy;
+            if (x === monster.position.x && y === monster.position.y) {
+                continue;
+            }
+            if (!this.world.map.isWalkable(x, y, z)) {
+                continue;
+            }
+            const tile = this.world.map.getTile(x, y, z);
+            if (tile && tile.isProtectionZone && tile.isProtectionZone()) {
+                continue;
+            }
+            if (this.world.hasCreatureAt(x, y, z)) {
+                continue;
+            }
+            if (this.world.monsterAvoidsTile && this.world.monsterAvoidsTile(monster, x, y, z)) {
+                continue;
+            }
+            return { x: x, y: y, z: z };
+        }
+        return null;
+    }
+
+    /** Sin moverse, de vez en cuando mira hacia otro lado para no parecer congelado. */
+    _idleLook(monster) {
+        if (this.random() >= IDLE_TURN_CHANCE || !monster.faceTowards) {
+            return;
+        }
+        const pasos = [
+            { x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }
+        ];
+        const paso = pasos[Math.floor(this.random() * pasos.length)];
+        monster.faceTowards({
+            x: monster.position.x + paso.x,
+            y: monster.position.y + paso.y,
+            z: monster.position.z
+        });
     }
 
     /**

@@ -97,6 +97,56 @@
     "pickupable": true,
     "stackable": true
    }
+  },
+  "40301": {
+   "banderas": {
+    "slotType": "head",
+    "pickupable": true
+   }
+  },
+  "40302": {
+   "banderas": {
+    "slotType": "body",
+    "pickupable": true
+   }
+  },
+  "40303": {
+   "banderas": {
+    "slotType": "legs",
+    "pickupable": true
+   }
+  },
+  "40304": {
+   "banderas": {
+    "slotType": "feet",
+    "pickupable": true
+   }
+  },
+  "40305": {
+   "banderas": {
+    "slotType": "necklace",
+    "pickupable": true
+   }
+  },
+  "40306": {
+   "banderas": {
+    "weaponType": "club",
+    "slotType": "hand",
+    "pickupable": true
+   }
+  },
+  "40307": {
+   "banderas": {
+    "weaponType": "shield",
+    "pickupable": true
+   }
+  },
+  "40308": {
+   "banderas": {
+    "pickupable": true,
+    "stackable": true,
+    "slotType": "ammo"
+   }
   }
  }
 }

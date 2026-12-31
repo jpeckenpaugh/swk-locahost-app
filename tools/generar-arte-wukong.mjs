@@ -5,13 +5,14 @@
  *     node tools/generar-arte-wukong.mjs --vistas   # además deja vistas previas en .tmp-preview/
  *
  * Escribe:
- *   data/arte-hd/suelos.png            384x192  (6x3 celdas de 64x64): agua animada, arenas, pastos,
- *                                                pasto florido, camino de tierra y losa de templo.
- *   data/arte-hd/objetos.png           512x256  (4x2 celdas de 128x128): 7 objetos de isla.
- *   data/arte-hd/inventario.png        128x128  (2x2 celdas de 64x64): mochila, melocotón, plátano, jade.
- *   data/arte-hd/personajes/wukong.png 384x512  (3 fotogramas x 4 direcciones de 128x128).
- *   data/arte-hd/manifiesto.json       qué hay en cada celda y a qué id del juego corresponde.
- *   client/jetyum/assets/favicon.png   64x64    emblema redondo con la cara de Wukong.
+ *   data/arte-hd/suelos.png              384x192  (6x3 celdas de 64x64): suelos de la isla.
+ *   data/arte-hd/objetos.png             512x256  (4x2 celdas de 128x128): 7 objetos de isla.
+ *   data/arte-hd/inventario.png          256x256  (4x4 celdas de 64x64): 4 iconos base + 9 de equipo.
+ *   data/arte-hd/personajes/*.png        384x512  (3 fotogramas x 4 direcciones de 128x128):
+ *       Wukong (500), tres PNJ mono (501-503), serpiente (510), escorpión (511), araña (512),
+ *       naga (513), cangrejo (514), cerdo (515), toro (516), león (517) y oso (518).
+ *   data/arte-hd/manifiesto.json         qué hay en cada celda y a qué id del juego corresponde.
+ *   client/jetyum/assets/favicon.png     64x64    emblema redondo con la cara de Wukong.
  *
  * Es determinista: los mismos datos de siempre producen exactamente los mismos PNG. Después de
  * generarlo se importan las hojas al cliente con `node tools/arte-hd.mjs importar`.
@@ -24,7 +25,11 @@ import { Lienzo, PALETA, NOMBRES_PALETA } from './arte-wukong/lienzo.mjs';
 import { SUELOS } from './arte-wukong/suelos.mjs';
 import { OBJETOS } from './arte-wukong/objetos.mjs';
 import { INVENTARIO, favicon } from './arte-wukong/inventario.mjs';
+import { EQUIPO } from './arte-wukong/equipo.mjs';
 import { hojaWukong } from './arte-wukong/wukong.mjs';
+import { hojaMonoNPC } from './arte-wukong/monos.mjs';
+import { hojaSerpiente, hojaEscorpion, hojaArana, hojaNaga, hojaCangrejo } from './arte-wukong/bichos.mjs';
+import { hojaCerdo, hojaToro, hojaLeon, hojaOso } from './arte-wukong/cuadrupedos.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR_ARTE = path.join(RAIZ, 'data', 'arte-hd');
@@ -147,40 +152,92 @@ function construirObjetos() {
 }
 
 // ---------------------------------------------------------------------------
-// 3) Inventario (celdas de 64x64; hoja de 2x2 = 128x128)
+// 3) Inventario (celdas de 64x64; hoja de 4x4 = 256x256)
 // ---------------------------------------------------------------------------
 
 const CELDA_INV = 64;
+const COLS_INV = 4;
+const FILAS_INV = 4;
 
 function construirInventario() {
-    const hoja = new Lienzo(2 * CELDA_INV, 2 * CELDA_INV);
+    const hoja = new Lienzo(COLS_INV * CELDA_INV, FILAS_INV * CELDA_INV);
     const piezas = [];
-    const anotar = (clave, fila, col, articulo, flags, xml) => {
-        const def = INVENTARIO[clave];
+    const anotar = (def, fila, col, articulo, flags, xml) => {
         const img = def.dibujo();
         hoja.poner(img, col * CELDA_INV, fila * CELDA_INV);
         piezas.push({ id: def.id, nombre: def.nombre, articulo, celdas: [[fila, col]], flags, xml });
     };
-    anotar('mochila', 0, 0, 'a',
+    // Fila 0: los cuatro iconos originales (mismo dibujo de siempre).
+    anotar(INVENTARIO.mochila, 0, 0, 'a',
         { pickupable: true, container: true },
         { weight: 1800, slotType: 'backpack', isContainer: 1, containerSize: 100, pickupable: 1 });
-    anotar('melocoton', 0, 1, 'a',
+    anotar(INVENTARIO.melocoton, 0, 1, 'a',
         { pickupable: true, stackable: true },
         { weight: 100, pickupable: 1, stackable: 1 });
-    anotar('platano', 1, 0, 'a',
+    anotar(INVENTARIO.platano, 0, 2, 'a',
         { pickupable: true, stackable: true },
         { weight: 100, pickupable: 1, stackable: 1 });
-    anotar('monedaJade', 1, 1, 'a',
+    anotar(INVENTARIO.monedaJade, 0, 3, 'a',
         { pickupable: true, stackable: true },
         { weight: 10, pickupable: 1, stackable: 1 });
+    // Fila 1: despojos y equipo de cabeza / cuerpo / piernas.
+    anotar(EQUIPO.restos, 1, 0, '', {}, {});
+    anotar(EQUIPO.filoDorado, 1, 1, 'a',
+        { pickupable: true },
+        { weight: 800, armor: 2, slotType: 'head', pickupable: 1 });
+    anotar(EQUIPO.cotaDorada, 1, 2, 'a',
+        { pickupable: true },
+        { weight: 5000, armor: 6, slotType: 'body', pickupable: 1 });
+    anotar(EQUIPO.faldaTigre, 1, 3, 'a',
+        { pickupable: true },
+        { weight: 2500, armor: 3, slotType: 'legs', pickupable: 1 });
+    // Fila 2: pies, collar, arma y escudo.
+    anotar(EQUIPO.botasNube, 2, 0, '',
+        { pickupable: true },
+        { weight: 1200, armor: 2, slotType: 'feet', pickupable: 1 });
+    anotar(EQUIPO.cuentasJade, 2, 1, '',
+        { pickupable: true },
+        { weight: 150, armor: 1, slotType: 'necklace', pickupable: 1 });
+    anotar(EQUIPO.bastonRuyi, 2, 2, 'a',
+        { pickupable: true },
+        { weight: 2500, attack: 20, defense: 10, weaponType: 'club', slotType: 'hand', pickupable: 1 });
+    anotar(EQUIPO.calabaza, 2, 3, 'a',
+        { pickupable: true },
+        { weight: 1500, defense: 10, weaponType: 'shield', pickupable: 1 });
+    // Fila 3: munición.
+    anotar(EQUIPO.guijarros, 3, 0, '',
+        { pickupable: true, stackable: true },
+        { weight: 10, attack: 3, pickupable: 1, stackable: 1, slotType: 'ammo' });
     return { hoja, piezas };
 }
 
 // ---------------------------------------------------------------------------
-// 4) Manifiesto
+// 4) Personajes (hojas de 384x512: 3 fotogramas x 4 direcciones)
 // ---------------------------------------------------------------------------
 
-function construirManifiesto(suelos, objetos, inventario) {
+function construirPersonajes() {
+    return [
+        { clave: 'wukong', archivo: 'personajes/wukong.png', aspecto: 500, nameLift: 24, hoja: hojaWukong },
+        { clave: 'elder', archivo: 'personajes/elder_monkey.png', aspecto: 501, nameLift: 24, hoja: () => hojaMonoNPC('elder') },
+        { clave: 'village', archivo: 'personajes/village_monkey.png', aspecto: 502, nameLift: 24, hoja: () => hojaMonoNPC('village') },
+        { clave: 'scout', archivo: 'personajes/scout_monkey.png', aspecto: 503, nameLift: 24, hoja: () => hojaMonoNPC('scout') },
+        { clave: 'serpiente', archivo: 'personajes/snake.png', aspecto: 510, nameLift: 10, hoja: hojaSerpiente },
+        { clave: 'escorpion', archivo: 'personajes/scorpion.png', aspecto: 511, nameLift: 8, hoja: hojaEscorpion },
+        { clave: 'arana', archivo: 'personajes/spider.png', aspecto: 512, nameLift: 8, hoja: hojaArana },
+        { clave: 'naga', archivo: 'personajes/naga.png', aspecto: 513, nameLift: 26, hoja: hojaNaga },
+        { clave: 'cangrejo', archivo: 'personajes/crab.png', aspecto: 514, nameLift: 6, hoja: hojaCangrejo },
+        { clave: 'cerdo', archivo: 'personajes/pig.png', aspecto: 515, nameLift: 12, hoja: hojaCerdo },
+        { clave: 'toro', archivo: 'personajes/bull.png', aspecto: 516, nameLift: 20, hoja: hojaToro },
+        { clave: 'leon', archivo: 'personajes/lion.png', aspecto: 517, nameLift: 20, hoja: hojaLeon },
+        { clave: 'oso', archivo: 'personajes/bear.png', aspecto: 518, nameLift: 22, hoja: hojaOso }
+    ].map((p) => ({ ...p, datos: p.hoja() }));
+}
+
+// ---------------------------------------------------------------------------
+// 5) Manifiesto
+// ---------------------------------------------------------------------------
+
+function construirManifiesto(suelos, objetos, inventario, personajes) {
     return {
         _comment: [
             'EL ARTE HD ORIGINAL DE WUKONG: qué hay en cada celda de cada hoja de data/arte-hd/ y a qué cosa del juego corresponde.',
@@ -188,7 +245,8 @@ function construirManifiesto(suelos, objetos, inventario) {
             'No se copia ni se amplía ninguna imagen de fuera. Después, `node tools/arte-hd.mjs importar` lo mete en el cliente y en items.xml.',
             'Cada pieza nueva lleva `id`, `nombre`, `articulo` (artículo para items.xml), `celdas` ([fila, col] dentro de su hoja),',
             '`flags` (las del cliente, things.json) y `xml` (atributos de items.xml). `como: "fotogramas"` = animación en bucle;',
-            'sin `como` = variantes (2 -> 2x1, 4 -> 2x2 patrones). Todas las celdas miden 64x64 (suelos e inventario) o 128x128 (objetos y personajes).'
+            'sin `como` = variantes (2 -> 2x1, 4 -> 2x2 patrones). Todas las celdas miden 64x64 (suelos e inventario) o 128x128 (objetos y personajes).',
+            'Los personajes llevan `flags.nameLift` para subir el nombre por encima de la cabeza (el importador lo copia a things.json).'
         ],
         hojas: [
             {
@@ -213,9 +271,12 @@ function construirManifiesto(suelos, objetos, inventario) {
                 piezas: inventario.piezas
             }
         ],
-        personajes: [
-            { archivo: 'personajes/wukong.png', aspecto: 500, nuevo: true, flags: { nameLift: 24 } }
-        ]
+        personajes: personajes.map((p) => ({
+            archivo: p.archivo,
+            aspecto: p.aspecto,
+            nuevo: true,
+            flags: { nameLift: p.nameLift }
+        }))
     };
 }
 
@@ -223,7 +284,7 @@ function construirManifiesto(suelos, objetos, inventario) {
 // Vistas previas (solo con --vistas; van a .tmp-preview/, ignorada por git)
 // ---------------------------------------------------------------------------
 
-function vistasPrevias(suelos, objetos, inventario, wukong, fav) {
+function vistasPrevias(suelos, objetos, inventario, personajes, fav) {
     fs.mkdirSync(VISTAS, { recursive: true });
     const guardar = (l, nombre, zoom = 1) => (zoom === 1 ? l : l.ampliar(zoom)).guardar(path.join(VISTAS, nombre));
 
@@ -265,27 +326,30 @@ function vistasPrevias(suelos, objetos, inventario, wukong, fav) {
         guardar(out, 'vista-objetos.png', 2);
     }
 
-    // Inventario + favicono sobre tablero.
+    // Inventario completo (13 iconos + favicono) sobre tablero.
     {
-        const out = Lienzo.tablero(6 * 64, 72, 'piedra3', 'piedra4', 8);
-        for (let k = 0; k < 4; k++) {
-            const def = inventario.piezas[k];
+        const out = Lienzo.tablero(5 * 64, 3 * 64, 'piedra3', 'piedra4', 8);
+        inventario.piezas.forEach((def, k) => {
             const [fila, col] = def.celdas[0];
-            out.poner(inventario.hoja.recortar(col * 64, fila * 64, 64, 64), k * 64, 4);
-        }
-        out.poner(fav, 4 * 64, 4);
-        guardar(out, 'vista-inventario.png', 4);
+            out.poner(inventario.hoja.recortar(col * 64, fila * 64, 64, 64), (k % 5) * 64, Math.floor(k / 5) * 64);
+        });
+        out.poner(fav, 3 * 64, 2 * 64);
+        guardar(out, 'vista-inventario.png', 3);
     }
 
-    // Personaje: hoja completa sobre pasto y una escena de isla con Wukong en su casilla.
+    // Personajes: montaje con todas las hojas (4 direcciones en el fotograma 0) y patio de juego.
     {
-        const out = new Lienzo(384, 512);
-        const g = [SUELOS.pasto(0), SUELOS.pasto(1)];
-        for (let y = 0; y < 512; y += 64) for (let x = 0; x < 384; x += 64) out.poner(g[((x / 64) + (y / 64)) % 2], x, y);
-        out.poner(wukong.hoja, 0, 0);
-        guardar(out, 'vista-personaje.png', 2);
+        const cols = 4;
+        const filas = personajes.length;
+        const fondo = [SUELOS.pasto(0), SUELOS.pasto(1)];
+        const out = new Lienzo(cols * 128, filas * 128);
+        for (let y = 0; y < out.h; y += 64) for (let x = 0; x < out.w; x += 64) out.poner(fondo[((x / 64) + (y / 64)) % 2], x, y);
+        personajes.forEach((p, r) => {
+            for (let d = 0; d < 4; d++) out.poner(p.datos.hoja.recortar(0, d * 128, 128, 128), d * 128, r * 128);
+        });
+        guardar(out, 'vista-personajes.png', 1);
 
-        // Escena de prueba (9x7 casillas).
+        // Escena de prueba (9x7 casillas) con suelos, props, Wukong y algunos habitantes.
         const CW = 9, CH = 7, Z = 2;
         const escena = new Lienzo(CW * 64, CH * 64);
         const cs = suelos.celdas;
@@ -316,24 +380,32 @@ function vistasPrevias(suelos, objetos, inventario, wukong, fav) {
             }
         }
         const nombres = ['palma', 'bananero', 'arbusto', 'roca', 'floresSilvestres', 'pilar', 'cartel'];
-        const ordenProps = [
-            ['palma', 5, 4], ['bananero', 7, 2], ['arbusto', 4, 3], ['roca', 4, 5],
-            ['floresSilvestres', 6, 5], ['pilar', 7, 6], ['cartel', 2, 4]
-        ];
-        // Los objetos se colocan según su fila del mapa (los de más abajo tapan a los de arriba).
-        const colocados = ordenProps.map(([clave, tx, ty]) => {
-            const idx = nombres.indexOf(clave);
-            const def = objetos.piezas[idx];
-            return { img: objetos.hoja.recortar(def.celdas[0][1] * 128, def.celdas[0][0] * 128, 128, 128), x: tx * 64 - 64, y: ty * 64 - 64, ty };
-        }).sort((a, b) => a.ty - b.ty);
-        // Wukong de pie en (4, 2) mirando al sur: lo que queda por encima va detrás y lo demás delante.
-        const wukCell = wukong.hoja.recortar(0, 2 * 128, 128, 128);
-        for (const p of colocados) {
-            if (p.ty < 2 || (p.ty === 2 && p.x < 4 * 64 - 40)) escena.poner(p.img, p.x, p.y);
-        }
-        escena.poner(wukCell, 4 * 64 - 64, 2 * 64 - 64);
-        for (const p of colocados) {
-            if (p.ty > 2 || (p.ty === 2 && p.x >= 4 * 64 - 40)) escena.poner(p.img, p.x, p.y);
+        const actores = [];
+        const prop = (clave, tx, ty) => {
+            const def = objetos.piezas[nombres.indexOf(clave)];
+            actores.push({ img: objetos.hoja.recortar(def.celdas[0][1] * 128, def.celdas[0][0] * 128, 128, 128), x: tx * 64 - 64, y: ty * 64 - 64, ty, orden: 0 });
+        };
+        const personaje = (clave, dir, frame, tx, ty) => {
+            const p = personajes.find((q) => q.clave === clave);
+            actores.push({ img: p.datos.hoja.recortar(frame * 128, dir * 128, 128, 128), x: tx * 64 - 64, y: ty * 64 - 64, ty, orden: 1 });
+        };
+        prop('palma', 5, 4);
+        prop('bananero', 7, 2);
+        prop('arbusto', 5, 3);
+        prop('roca', 4, 5);
+        prop('floresSilvestres', 6, 5);
+        prop('pilar', 7, 6);
+        prop('cartel', 2, 5);
+        personaje('wukong', 2, 0, 4, 2);
+        personaje('elder', 2, 0, 2, 3);
+        personaje('village', 2, 0, 6, 1);
+        personaje('scout', 1, 0, 3, 6);
+        personaje('serpiente', 3, 0, 6, 4);
+        personaje('cerdo', 2, 0, 3, 4);
+        personaje('cangrejo', 2, 0, 8, 5);
+        actores.sort((a, b) => (a.ty - b.ty) || (a.orden - b.orden));
+        for (const a of actores) {
+            escena.poner(a.img, a.x, a.y);
         }
         guardar(escena, 'vista-escena.png', Z);
     }
@@ -348,13 +420,14 @@ function main() {
     const suelos = construirSuelos();
     const objetos = construirObjetos();
     const inventario = construirInventario();
-    const wukong = hojaWukong();
+    const personajes = construirPersonajes();
     const fav = favicon();
-    const manifiesto = construirManifiesto(suelos, objetos, inventario);
+    const manifiesto = construirManifiesto(suelos, objetos, inventario, personajes);
 
-    // Comprobaciones de la paleta y de las cajas antes de escribir nada.
+    // Comprobaciones de la paleta antes de escribir nada.
     const usados = new Set();
-    for (const l of [suelos.hoja, objetos.hoja, inventario.hoja, wukong.hoja, fav]) {
+    const hojas = [suelos.hoja, objetos.hoja, inventario.hoja, fav, ...personajes.map((p) => p.datos.hoja)];
+    for (const l of hojas) {
         for (const c of l.colores()) {
             usados.add(c);
         }
@@ -367,26 +440,35 @@ function main() {
     if (usados.size > NOMBRES_PALETA.length) {
         throw new Error('la paleta se ha desbordado (' + usados.size + ' > ' + NOMBRES_PALETA.length + ')');
     }
+    for (const p of personajes) {
+        if (p.datos.hoja.w !== 384 || p.datos.hoja.h !== 512) {
+            throw new Error(p.archivo + ': la hoja mide ' + p.datos.hoja.w + 'x' + p.datos.hoja.h);
+        }
+    }
 
     // Escritura de las hojas.
     fs.mkdirSync(DIR_ARTE, { recursive: true });
     suelos.hoja.guardar(path.join(DIR_ARTE, 'suelos.png'));
     objetos.hoja.guardar(path.join(DIR_ARTE, 'objetos.png'));
     inventario.hoja.guardar(path.join(DIR_ARTE, 'inventario.png'));
-    wukong.hoja.guardar(path.join(DIR_ARTE, 'personajes', 'wukong.png'));
+    for (const p of personajes) {
+        p.datos.hoja.guardar(path.join(DIR_ARTE, p.archivo));
+    }
     fs.writeFileSync(path.join(DIR_ARTE, 'manifiesto.json'), JSON.stringify(manifiesto, null, 2) + '\n');
     fs.mkdirSync(ASSETS, { recursive: true });
     fav.guardar(path.join(ASSETS, 'favicon.png'));
 
     if (CON_VISTAS) {
-        vistasPrevias(suelos, objetos, inventario, wukong, fav);
+        vistasPrevias(suelos, objetos, inventario, personajes, fav);
     }
 
     console.log('arte original de Wukong generado en ' + (Date.now() - t0) + ' ms');
     console.log('  data/arte-hd/suelos.png            ' + suelos.hoja.w + 'x' + suelos.hoja.h + '  (' + suelos.piezas.length + ' suelos)');
     console.log('  data/arte-hd/objetos.png           ' + objetos.hoja.w + 'x' + objetos.hoja.h + '  (' + objetos.piezas.length + ' objetos)');
     console.log('  data/arte-hd/inventario.png        ' + inventario.hoja.w + 'x' + inventario.hoja.h + '  (' + inventario.piezas.length + ' iconos)');
-    console.log('  data/arte-hd/personajes/wukong.png ' + wukong.hoja.w + 'x' + wukong.hoja.h + '  (3 fotogramas x 4 direcciones)');
+    for (const p of personajes) {
+        console.log('  data/arte-hd/' + p.archivo.padEnd(30) + ' ' + p.datos.hoja.w + 'x' + p.datos.hoja.h + '  (aspecto ' + p.aspecto + ', nameLift ' + p.nameLift + ')');
+    }
     console.log('  data/arte-hd/manifiesto.json');
     console.log('  client/jetyum/assets/favicon.png   ' + fav.w + 'x' + fav.h);
     console.log('  colores usados: ' + usados.size + ' / ' + NOMBRES_PALETA.length + ' de la paleta');

@@ -79,7 +79,7 @@ jade coins, and watch the water.
 | `config.js` | World settings: ports, map `island`, currency `40204`, starter look `500`, single-player mode. |
 | `data/XML/` | Vocations (`None`, `Monkey`), outfit `500` (Sun Wukong), mounts (none), groups. |
 | `data/items/items.xml` | Original item definitions (ids `40001`–`40204`). |
-| `data/world/island.map.json` | Generated 48×48 island map (`jetyum-map` v1). |
+| `data/world/island.map.json` | Generated 96×96 island map (`jetyum-map` v1): central monkey village and four themed regions. |
 | `data/arte-hd/` | Original art sources and manifest for the island. |
 | `client/jetyum/` | Browser client shell (served at `/wukong/`), with Wukong branding and single-player auto-login. |
 | `engine/` | Jetyum engine (minimal Wukong patches: configurable currency and `/wukong/` web mount). |

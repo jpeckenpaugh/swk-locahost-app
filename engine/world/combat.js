@@ -1288,6 +1288,14 @@ class Combat {
      * monstruo tiene que poder herir a un jugador aunque el mundo sea utópico.
      */
     _isFriendlyAttack(attacker, target, opts) {
+        // Wukong Isle: la fauna amistosa (`flags.attackable === false`) es invulnerable
+        // aunque el daño llegue por una vía que no sea `canAttack` (área, campo, hechizo).
+        const objetivoEsMonstruo = !!(target &&
+            ((target.isMonster && target.isMonster()) || target.kind === 'monster'));
+        const flagsObjetivo = target && target.monsterType && target.monsterType.flags;
+        if (objetivoEsMonstruo && flagsObjetivo && flagsObjetivo.attackable === false) {
+            return true;
+        }
         if (!attacker || !target || attacker === target) {
             return false;
         }

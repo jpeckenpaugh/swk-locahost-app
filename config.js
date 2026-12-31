@@ -126,12 +126,13 @@ module.exports = {
     deathLosePercent: 0,
     deathDropInventory: false,
     deathItemLoss: false,
-    // La muerte suave está activa; estos ids propios de Wukong cubren cualquier
-    // cuerpo o depósito que el motor necesite crear.
-    corpseFallbackId: 40203,
+    // La muerte suave está activa; usamos las «bestias» (beast remains, 40205)
+    // como cuerpo genérico de monstruos y jugadores. El depósito sigue usando
+    // la banana (40203), que es un objeto válido y propio de la isla.
+    corpseFallbackId: 40205,
     corpseFallbackDuration: 120,
     corpseDuration: 60,
-    playerCorpseId: 40203,
+    playerCorpseId: 40205,
 
     // -----------------------------------------------------------------------
     // Scripting

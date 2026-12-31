@@ -1,1 +1,27 @@
-<?xml version='1.0' encoding='utf-8'?><npcs></npcs>
+<?xml version='1.0' encoding='utf-8'?>
+<!--
+    Definiciones de los NPC de Wukong Isle.
+
+    El XML guarda lo estático (nombre, módulo de diálogo, salud, aspecto,
+    velocidad y paseo). El diálogo vive en `data/npc/village/*.js`, un módulo
+    por NPC que exporta `type: 'npc'`.
+
+    `walkradius` es cuántas casillas se aleja el NPC de su casilla de aparición:
+    0 = se queda en su sitio; 1 = da algún paso corto alrededor.
+-->
+<npcs>
+    <npc name="Elder Tamarin" module="village/elder-tamarin" walkinterval="5000" walkradius="0" speed="90">
+        <health now="100" max="100" />
+        <look type="501" head="92" body="82" legs="60" feet="95" addons="0" />
+    </npc>
+
+    <npc name="Keeper Mango" module="village/keeper-mango" walkinterval="5000" walkradius="1" speed="95">
+        <health now="100" max="100" />
+        <look type="502" head="78" body="69" legs="58" feet="115" addons="0" />
+    </npc>
+
+    <npc name="Pip" module="village/pip" walkinterval="5000" walkradius="1" speed="100">
+        <health now="100" max="100" />
+        <look type="503" head="58" body="95" legs="78" feet="115" addons="0" />
+    </npc>
+</npcs>

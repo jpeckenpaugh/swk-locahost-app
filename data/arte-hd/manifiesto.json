@@ -5,7 +5,8 @@
     "No se copia ni se amplía ninguna imagen de fuera. Después, `node tools/arte-hd.mjs importar` lo mete en el cliente y en items.xml.",
     "Cada pieza nueva lleva `id`, `nombre`, `articulo` (artículo para items.xml), `celdas` ([fila, col] dentro de su hoja),",
     "`flags` (las del cliente, things.json) y `xml` (atributos de items.xml). `como: \"fotogramas\"` = animación en bucle;",
-    "sin `como` = variantes (2 -> 2x1, 4 -> 2x2 patrones). Todas las celdas miden 64x64 (suelos e inventario) o 128x128 (objetos y personajes)."
+    "sin `como` = variantes (2 -> 2x1, 4 -> 2x2 patrones). Todas las celdas miden 64x64 (suelos e inventario) o 128x128 (objetos y personajes).",
+    "Los personajes llevan `flags.nameLift` para subir el nombre por encima de la cabeza (el importador lo copia a things.json)."
   ],
   "hojas": [
     {
@@ -359,8 +360,8 @@
         64
       ],
       "tamano": [
-        128,
-        128
+        256,
+        256
       ],
       "piezas": [
         {
@@ -411,8 +412,8 @@
           "articulo": "a",
           "celdas": [
             [
-              1,
-              0
+              0,
+              2
             ]
           ],
           "flags": {
@@ -431,8 +432,8 @@
           "articulo": "a",
           "celdas": [
             [
-              1,
-              1
+              0,
+              3
             ]
           ],
           "flags": {
@@ -443,6 +444,183 @@
             "weight": 10,
             "pickupable": 1,
             "stackable": 1
+          }
+        },
+        {
+          "id": 40205,
+          "nombre": "beast remains",
+          "articulo": "",
+          "celdas": [
+            [
+              1,
+              0
+            ]
+          ],
+          "flags": {},
+          "xml": {}
+        },
+        {
+          "id": 40301,
+          "nombre": "golden fillet",
+          "articulo": "a",
+          "celdas": [
+            [
+              1,
+              1
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 800,
+            "armor": 2,
+            "slotType": "head",
+            "pickupable": 1
+          }
+        },
+        {
+          "id": 40302,
+          "nombre": "golden chain vest",
+          "articulo": "a",
+          "celdas": [
+            [
+              1,
+              2
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 5000,
+            "armor": 6,
+            "slotType": "body",
+            "pickupable": 1
+          }
+        },
+        {
+          "id": 40303,
+          "nombre": "tiger-skin kilt",
+          "articulo": "a",
+          "celdas": [
+            [
+              1,
+              3
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 2500,
+            "armor": 3,
+            "slotType": "legs",
+            "pickupable": 1
+          }
+        },
+        {
+          "id": 40304,
+          "nombre": "cloud-walking boots",
+          "articulo": "",
+          "celdas": [
+            [
+              2,
+              0
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 1200,
+            "armor": 2,
+            "slotType": "feet",
+            "pickupable": 1
+          }
+        },
+        {
+          "id": 40305,
+          "nombre": "jade prayer beads",
+          "articulo": "",
+          "celdas": [
+            [
+              2,
+              1
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 150,
+            "armor": 1,
+            "slotType": "necklace",
+            "pickupable": 1
+          }
+        },
+        {
+          "id": 40306,
+          "nombre": "ruyi staff",
+          "articulo": "a",
+          "celdas": [
+            [
+              2,
+              2
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 2500,
+            "attack": 20,
+            "defense": 10,
+            "weaponType": "club",
+            "slotType": "hand",
+            "pickupable": 1
+          }
+        },
+        {
+          "id": 40307,
+          "nombre": "magic gourd",
+          "articulo": "a",
+          "celdas": [
+            [
+              2,
+              3
+            ]
+          ],
+          "flags": {
+            "pickupable": true
+          },
+          "xml": {
+            "weight": 1500,
+            "defense": 10,
+            "weaponType": "shield",
+            "pickupable": 1
+          }
+        },
+        {
+          "id": 40308,
+          "nombre": "river pebbles",
+          "articulo": "",
+          "celdas": [
+            [
+              3,
+              0
+            ]
+          ],
+          "flags": {
+            "pickupable": true,
+            "stackable": true
+          },
+          "xml": {
+            "weight": 10,
+            "attack": 3,
+            "pickupable": 1,
+            "stackable": 1,
+            "slotType": "ammo"
           }
         }
       ]
@@ -455,6 +633,102 @@
       "nuevo": true,
       "flags": {
         "nameLift": 24
+      }
+    },
+    {
+      "archivo": "personajes/elder_monkey.png",
+      "aspecto": 501,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 24
+      }
+    },
+    {
+      "archivo": "personajes/village_monkey.png",
+      "aspecto": 502,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 24
+      }
+    },
+    {
+      "archivo": "personajes/scout_monkey.png",
+      "aspecto": 503,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 24
+      }
+    },
+    {
+      "archivo": "personajes/snake.png",
+      "aspecto": 510,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 10
+      }
+    },
+    {
+      "archivo": "personajes/scorpion.png",
+      "aspecto": 511,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 8
+      }
+    },
+    {
+      "archivo": "personajes/spider.png",
+      "aspecto": 512,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 8
+      }
+    },
+    {
+      "archivo": "personajes/naga.png",
+      "aspecto": 513,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 26
+      }
+    },
+    {
+      "archivo": "personajes/crab.png",
+      "aspecto": 514,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 6
+      }
+    },
+    {
+      "archivo": "personajes/pig.png",
+      "aspecto": 515,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 12
+      }
+    },
+    {
+      "archivo": "personajes/bull.png",
+      "aspecto": 516,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 20
+      }
+    },
+    {
+      "archivo": "personajes/lion.png",
+      "aspecto": 517,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 20
+      }
+    },
+    {
+      "archivo": "personajes/bear.png",
+      "aspecto": 518,
+      "nuevo": true,
+      "flags": {
+        "nameLift": 22
       }
     }
   ]

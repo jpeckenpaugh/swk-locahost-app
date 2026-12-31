@@ -42,19 +42,70 @@ function pegar(arte, capa, cerco = null) {
     arte.poner(capa);
 }
 
-const RAMPA_PELO = ['pelo0', 'pelo1', 'pelo1', 'pelo2', 'pelo3'];
-const RAMPA_PELO_OSC = ['pelo0', 'pelo0', 'pelo1', 'pelo1', 'pelo2'];
-const RAMPA_PIEL = ['piel0', 'piel1', 'piel1', 'piel2'];
-const RAMPA_PIEL_CLARA = ['piel0', 'piel1', 'piel2', 'piel2'];
-const RAMPA_PIEL_OSC = ['piel0', 'piel0', 'piel1', 'piel1'];
-const RAMPA_ROJO = ['rojo0', 'rojo0', 'rojo1', 'rojo1', 'rojo2'];
-const RAMPA_ROJO_OSC = ['rojo0', 'rojo0', 'rojo0', 'rojo1', 'rojo1'];
 const RAMPA_ORO = ['oro0', 'oro1', 'oro2', 'oro2', 'oro3'];
 const RAMPA_ORO_OSC = ['oro0', 'oro0', 'oro1', 'oro1', 'oro2'];
-const RAMPA_JADE = ['hoja0', 'jade0', 'jade0', 'jade1', 'jade1', 'hoja4'];
-const RAMPA_JADE_OSC = ['hoja0', 'hoja0', 'jade0', 'jade0', 'jade1'];
-const RAMPA_BOTA = ['tierra0', 'tierra1', 'tierra1', 'tierra2', 'arena1'];
-const RAMPA_BOTA_OSC = ['tierra0', 'tierra0', 'tierra1', 'tierra1', 'tierra2'];
+
+// Paleta del aspecto activo. Sun Wukong es el de por defecto; los PNJ mono (Elder, Village,
+// Scout) son el mismo muñeco con otro look: pelaje, ropa, barba, bufanda, bolsa o bastón.
+let RAMPA_PELO, RAMPA_PIEL, RAMPA_PIEL_CLARA, RAMPA_PIEL_OSC;
+let RAMPA_ROJO, RAMPA_ROJO_OSC, RAMPA_JADE, RAMPA_JADE_OSC, RAMPA_BOTA, RAMPA_BOTA_OSC;
+let LOOK = null;
+let LT = null;
+
+const LOOK_WUKONG = {
+    pelo: ['pelo0', 'pelo1', 'pelo1', 'pelo2', 'pelo3'],
+    piel: ['piel0', 'piel1', 'piel1', 'piel2'],
+    pielClara: ['piel0', 'piel1', 'piel2', 'piel2'],
+    pielOsc: ['piel0', 'piel0', 'piel1', 'piel1'],
+    tunic: ['rojo0', 'rojo0', 'rojo1', 'rojo1', 'rojo2'],
+    tunicOsc: ['rojo0', 'rojo0', 'rojo0', 'rojo1', 'rojo1'],
+    pants: ['hoja0', 'jade0', 'jade0', 'jade1', 'jade1', 'hoja4'],
+    pantsOsc: ['hoja0', 'hoja0', 'jade0', 'jade0', 'jade1'],
+    boots: ['tierra0', 'tierra1', 'tierra1', 'tierra2', 'arena1'],
+    bootsOsc: ['tierra0', 'tierra0', 'tierra1', 'tierra1', 'tierra2'],
+    escote: ['jade0', 'jade1', 'hoja4'],
+    cuello: 'rojo0',
+    cejas: ['pelo0', 'pelo1']
+};
+
+function ponerLook(look) {
+    const L = look || LOOK_WUKONG;
+    RAMPA_PELO = L.pelo;
+    RAMPA_PIEL = L.piel;
+    RAMPA_PIEL_CLARA = L.pielClara;
+    RAMPA_PIEL_OSC = L.pielOsc;
+    RAMPA_ROJO = L.tunic;
+    RAMPA_ROJO_OSC = L.tunicOsc;
+    RAMPA_JADE = L.pants;
+    RAMPA_JADE_OSC = L.pantsOsc;
+    RAMPA_BOTA = L.boots;
+    RAMPA_BOTA_OSC = L.bootsOsc;
+    LOOK = L;
+    LT = {
+        tLuz: L.tunic[4], tMed: L.tunic[3], tOsc: L.tunic[0],
+        tOscMed: L.tunicOsc[3],
+        piel0: L.piel[0], piel1: L.piel[1], piel2: L.piel[2], pielLuz: L.piel[3],
+        pelo0: L.pelo[0], pelo1: L.pelo[1], pelo2: L.pelo[3], peloLuz: L.pelo[4],
+        escote0: L.escote[0], escote1: L.escote[1], escote2: L.escote[2],
+        cuello: L.cuello || L.tunic[0],
+        ceja0: L.cejas[0], ceja1: L.cejas[1],
+        cejaLargo: L.cejaLargo || 5,
+        cejaLargoLat: L.cejaLargoLat || 6,
+        cejaAlto: L.cejaAlto || 2,
+        diadema: L.diadema === undefined
+            ? { rampa: ['oro3', 'oro2', 'oro1', 'oro0'], cresta: true, broche: true }
+            : L.diadema,
+        emblemaFrente: L.emblemaFrente !== false,
+        emblemaEspalda: L.emblemaEspalda !== false,
+        baston: L.baston === undefined ? 'oro' : L.baston,
+        bastonTop: L.bastonTop || 28,
+        barba: L.barba || null,
+        bufanda: L.bufanda || null,
+        bolsa: !!L.bolsa,
+        fase: 0
+    };
+}
+ponerLook(LOOK_WUKONG);
 
 /** Trazo de discos siguiendo una curva de Bézier (máscara de relleno). */
 function masa(capa, puntos, radio, pasos = 18) {
@@ -244,18 +295,19 @@ function mechon(arte, oy, dir = 0) {
 function diadema(capa, curva, opciones = {}) {
     const pts = bezier(curva, 52);
     const ancho = opciones.ancho || 3;
+    const D = LT.diadema ? LT.diadema.rampa : ['oro3', 'oro2', 'oro1', 'oro0'];
     for (let i = 0; i < pts.length; i++) {
         const x = Math.round(pts[i][0]);
         const y = Math.round(pts[i][1]);
-        capa.px(x, y - 1, 'oro3');
-        capa.px(x, y, 'oro2');
-        capa.px(x, y + 1, 'oro1');
+        capa.px(x, y - 1, D[0]);
+        capa.px(x, y, D[1]);
+        capa.px(x, y + 1, D[2]);
         if (ancho >= 4) {
-            capa.px(x, y + 2, 'oro0');
+            capa.px(x, y + 2, D[3]);
         }
         if (i % 8 === 0) {
-            capa.px(x, y, 'oro1');
-            capa.px(x, y - 1, 'oro2');
+            capa.px(x, y, D[2]);
+            capa.px(x, y - 1, D[1]);
         }
         if (i % 13 === 5) {
             capa.px(x, y - 1, 'crema');
@@ -264,24 +316,29 @@ function diadema(capa, curva, opciones = {}) {
     for (const k of [0, pts.length - 1]) {
         const x = Math.round(pts[k][0]);
         const y = Math.round(pts[k][1]);
-        capa.px(x, y - 1, 'oro3');
-        capa.px(x, y + 1, 'oro1');
-        capa.px(x, y + 2, 'oro0');
+        capa.px(x, y - 1, D[0]);
+        capa.px(x, y + 1, D[2]);
+        capa.px(x, y + 2, D[3]);
     }
 }
 
 /** Ornamento de la diadema: nube dorada en voluta con cuenta de jade (cx, cy = cuenta). */
 function ornamentoFrente(arte, cx, cy) {
+    if (!LT.diadema) {
+        return;
+    }
     const c = nuevo();
-    const pix = [
-        [-1, -5, 'oro3'], [0, -5, 'oro2'],
-        [-2, -4, 'oro2'], [-1, -4, 'oro3'], [0, -4, 'oro3'], [1, -4, 'oro2'],
-        [-2, -3, 'oro2'], [-1, -3, 'oro2'], [0, -3, 'oro2'], [1, -3, 'oro2'], [2, -3, 'oro1'],
-        [-1, -2, 'oro1'], [0, -2, 'oro2'], [1, -2, 'oro1'],
-        [0, -1, 'oro1']
-    ];
-    for (const [dx, dy, col] of pix) {
-        c.px(Math.round(cx + dx), Math.round(cy + dy), col);
+    if (LT.diadema.cresta !== false) {
+        const pix = [
+            [-1, -5, 'oro3'], [0, -5, 'oro2'],
+            [-2, -4, 'oro2'], [-1, -4, 'oro3'], [0, -4, 'oro3'], [1, -4, 'oro2'],
+            [-2, -3, 'oro2'], [-1, -3, 'oro2'], [0, -3, 'oro2'], [1, -3, 'oro2'], [2, -3, 'oro1'],
+            [-1, -2, 'oro1'], [0, -2, 'oro2'], [1, -2, 'oro1'],
+            [0, -1, 'oro1']
+        ];
+        for (const [dx, dy, col] of pix) {
+            c.px(Math.round(cx + dx), Math.round(cy + dy), col);
+        }
     }
     // Cuenta de jade.
     c.disco(cx, cy, 2.0, 'oro0');
@@ -293,13 +350,13 @@ function ornamentoFrente(arte, cx, cy) {
 
 /** Ojo grande y expresivo a la nueva escala. */
 function ojo(capa, x, y, mirandoX = 0) {
-    capa.elipse(x, y, 3.0, 3.6, 'pelo0');
+    capa.elipse(x, y, 3.0, 3.6, LT.pelo0);
     capa.elipse(x, y + 0.1, 2.4, 3.0, 'crema');
     capa.px(Math.round(x + 1.4), Math.round(y + 1.8), 'piedra3');
     capa.px(Math.round(x + 0.4), Math.round(y + 2.4), 'piedra3');
     const ix = x + mirandoX;
     const iy = y + 0.5;
-    capa.disco(ix, iy, 1.8, 'pelo0');
+    capa.disco(ix, iy, 1.8, LT.pelo0);
     capa.disco(ix, iy, 1.15, 'tinta');
     capa.px(Math.round(ix - 1.2), Math.round(iy - 1.4), 'crema');
     capa.px(Math.round(ix - 1.7), Math.round(iy - 0.6), 'crema');
@@ -329,7 +386,7 @@ function botaFrontal(capa, bx, pie, lado, sombra = false) {
             if (d <= 1.0 && d >= 0.3) {
                 b.px(x, y, (y - cy) < -0.6 ? 'oro3' : (y - cy) < 0.6 ? 'oro2' : 'oro1');
             } else if (d < 0.3) {
-                b.px(x, y, (y - cy) < 0 ? 'jade1' : 'jade0');
+                b.px(x, y, (y - cy) < 0 ? RAMPA_JADE[3] : RAMPA_JADE[2]);
             }
         }
     }
@@ -380,7 +437,7 @@ function piernaFrontal(arte, bx, pie, oy, lado, levantada, espalda) {
     if (levantada) {
         // pliegue de la rodilla doblada
         for (let k = 0; k < 3; k++) {
-            pant.px(Math.round(bx + lado * 1.5 - lado * k * 0.6), Math.round((yCadera + yBota) / 2 + 1.5 + k * 0.4), 'hoja0');
+            pant.px(Math.round(bx + lado * 1.5 - lado * k * 0.6), Math.round((yCadera + yBota) / 2 + 1.5 + k * 0.4), RAMPA_JADE[0]);
         }
     }
     pegar(arte, pant);
@@ -414,7 +471,7 @@ function botaLateral(capa, fx, pie, dir, cercana) {
             if (d <= 1.0 && d >= 0.3) {
                 b.px(x, y, (y - cufY) < -0.6 ? 'oro3' : (y - cufY) < 0.6 ? 'oro2' : 'oro1');
             } else if (d < 0.3) {
-                b.px(x, y, (y - cufY) < 0 ? 'jade1' : 'jade0');
+                b.px(x, y, (y - cufY) < 0 ? RAMPA_JADE[3] : RAMPA_JADE[2]);
             }
         }
     }
@@ -503,9 +560,9 @@ function torsoFrontal(arte, oy, espalda) {
             if (nx * nx + ny * ny <= 1.0) {
                 const luz = (CX - x) * 0.035 + (70.6 + oy - y) * 0.13;
                 if (ny < 0.12) {
-                    t.px(x, y, luz > -0.12 ? 'rojo2' : 'rojo1');
+                    t.px(x, y, luz > -0.12 ? LT.tLuz : LT.tMed);
                 } else if (ny < 0.45 && luz > 0.12) {
-                    t.px(x, y, 'rojo2');
+                    t.px(x, y, LT.tLuz);
                 }
             }
         }
@@ -514,21 +571,21 @@ function torsoFrontal(arte, oy, espalda) {
     for (let x = 84; x <= 108; x++) {
         const y = 76 + oy + (Math.abs(x - CX) > 8 ? 1 : 0);
         if (t.hay(x, y) && ((x + 128) % 3 !== 0 || Math.abs(x - CX) < 4)) {
-            t.px(x, y, 'rojo0');
+            t.px(x, y, LT.tOsc);
         } else if (t.hay(x, y)) {
-            t.px(x, y, 'rojo1');
+            t.px(x, y, LT.tMed);
         }
     }
 
     // Anillo del cuello.
-    anilloCuello(t, CX, 68.2 + oy, 7.4, 3.2, espalda ? 'pelo1' : 'rojo0');
+    anilloCuello(t, CX, 68.2 + oy, 7.4, 3.2, espalda ? LT.pelo1 : LT.cuello);
 
     if (!espalda) {
         // Escote en V con camiseta jade (corto por la perspectiva).
-        t.poligono([[92.6, 70.6 + oy], [99.4, 70.6 + oy], [CX, 76.6 + oy]], 'jade0');
-        t.poligono([[92.6, 70.6 + oy], [CX, 70.6 + oy], [CX, 76.6 + oy]], 'jade1');
+        t.poligono([[92.6, 70.6 + oy], [99.4, 70.6 + oy], [CX, 76.6 + oy]], LT.escote0);
+        t.poligono([[92.6, 70.6 + oy], [CX, 70.6 + oy], [CX, 76.6 + oy]], LT.escote1);
         for (const [dx, dy] of [[-2.6, 2], [-1.8, 4], [-1, 5.6]]) {
-            t.px(Math.round(CX + dx), Math.round(70.6 + oy + dy), 'hoja4');
+            t.px(Math.round(CX + dx), Math.round(70.6 + oy + dy), LT.escote2);
         }
         // Ribete dorado en V.
         t.linea(93.4, 70.4 + oy, 95.8, 75.6 + oy, 'oro2', 2);
@@ -559,7 +616,7 @@ function torsoFrontal(arte, oy, espalda) {
     }
 
     // Emblema del pecho / de la espalda.
-    if (!espalda) {
+    if (!espalda && LT.emblemaFrente) {
         const cy = 79.2 + oy;
         t.disco(CX, cy, 2.9, 'rojo0');
         t.disco(CX, cy, 2.4, 'oro1');
@@ -574,7 +631,7 @@ function torsoFrontal(arte, oy, espalda) {
             t.px(CX + s * 5, cy - 1, 'oro3');
             t.px(CX + s * 5, cy + 1, 'oro1');
         }
-    } else {
+    } else if (espalda && LT.emblemaEspalda) {
         const cy = 78.8 + oy;
         t.disco(CX, cy, 2.5, 'rojo0');
         t.disco(CX, cy, 2.0, 'oro1');
@@ -594,6 +651,12 @@ function torsoFrontal(arte, oy, espalda) {
             }
             t.px(x, y + 1, 'oro0');
         }
+    }
+    if (LT.bolsa) {
+        dibujarBolsa(t, oy, espalda);
+    }
+    if (LT.bufanda) {
+        dibujarBufandaFrontal(t, oy, espalda);
     }
     pegar(arte, t);
 }
@@ -619,7 +682,7 @@ function torsoLateral(arte, dir, oy) {
             const nx = (x - sx0) / 8.6, ny = (y - sy0) / 4.1;
             if (nx * nx + ny * ny <= 1.0 && ny < 0.22) {
                 const luz = (sx0 - x) * 0.045 + (sy0 - y) * 0.14;
-                t.px(x, y, luz > -0.1 ? 'rojo2' : 'rojo1');
+                t.px(x, y, luz > -0.1 ? LT.tLuz : LT.tMed);
             }
         }
     }
@@ -627,14 +690,14 @@ function torsoLateral(arte, dir, oy) {
     for (let x = Math.floor(X(-7.6)); x <= Math.ceil(X(7.2)); x++) {
         const y = 76 + oy;
         if (t.hay(x, y) && ((x + 128) % 3 !== 0 || Math.abs(x - X(0)) < 3)) {
-            t.px(x, y, 'rojo0');
+            t.px(x, y, LT.tOsc);
         } else if (t.hay(x, y)) {
-            t.px(x, y, 'rojo1');
+            t.px(x, y, LT.tMed);
         }
     }
 
     // Anillo del cuello (se ve la mitad delantera; la cabeza tapa el resto).
-    anilloCuello(t, X(2.0), 67.8 + oy, 5.8, 2.8, 'rojo0');
+    anilloCuello(t, X(2.0), 67.8 + oy, 5.8, 2.8, LT.cuello);
 
     // Cenefa, cinturón y hebilla.
     bandaOro(t, 86 + oy, 89 + oy, { muesca: true });
@@ -642,12 +705,18 @@ function torsoLateral(arte, dir, oy) {
     hebilla(t, X(5.0), 83.5 + oy, 5, 4, false);
     // Voluta dorada en el costado del pecho.
     const ex = Math.round(X(3.0)), ey = Math.round(79.0 + oy);
-    t.disco(ex, ey, 2.7, 'rojo0');
+    t.disco(ex, ey, 2.7, LT.tOsc);
     t.disco(ex, ey, 2.2, 'oro1');
     t.disco(ex - 0.3, ey - 0.3, 1.6, 'oro2');
     t.px(ex - 1, ey - 1, 'oro3');
     t.px(ex + 1, ey + 1, 'oro0');
     t.px(ex, ey, 'jade1');
+    if (LT.bolsa) {
+        dibujarBolsaLateral(t, dir, oy);
+    }
+    if (LT.bufanda) {
+        dibujarBufandaLateral(t, dir, oy);
+    }
     pegar(arte, t);
 }
 
@@ -672,14 +741,14 @@ function brazoBastonFrente(arte, oy, lado, sx) {
     mano.disco(manoX, manoY, 2.7, 'crema');
     mano.volumen(RAMPA_PIEL, { radio: 2.2, dither: 0.2 });
     brazo.poner(mano);
-    pegar(arte, brazo, 'rojo0');
+    pegar(arte, brazo, LT.tOsc);
     // Dedos por delante del bastón.
     const dedos = nuevo();
     const fx = sx - lado * 0.2;
-    dedos.disco(fx, manoY - 1.5, 1.5, 'piel1');
-    dedos.disco(fx, manoY + 1.2, 1.5, 'piel1');
-    dedos.px(Math.round(fx) - 1, Math.round(manoY - 2.1), 'piel2');
-    dedos.px(Math.round(fx) - 1, Math.round(manoY + 0.6), 'piel2');
+    dedos.disco(fx, manoY - 1.5, 1.5, LT.piel1);
+    dedos.disco(fx, manoY + 1.2, 1.5, LT.piel1);
+    dedos.px(Math.round(fx) - 1, Math.round(manoY - 2.1), LT.pielLuz);
+    dedos.px(Math.round(fx) - 1, Math.round(manoY + 0.6), LT.pielLuz);
     pegar(arte, dedos, 'tinta');
     return hombroX;
 }
@@ -703,7 +772,7 @@ function brazoLibreFrente(arte, oy, lado, manoX, manoY) {
     mano.disco(manoX, manoY, 2.6, 'crema');
     mano.volumen(RAMPA_PIEL, { radio: 2.2, dither: 0.2 });
     brazo.poner(mano);
-    pegar(arte, brazo, 'rojo0');
+    pegar(arte, brazo, LT.tOsc);
     return hombroX;
 }
 
@@ -746,14 +815,14 @@ function brazoLateral(arte, dir, oy, tipo, frame, cercano) {
     capaMano.disco(mano[0], mano[1], 2.6, 'crema');
     capaMano.volumen(cercano ? RAMPA_PIEL : RAMPA_PIEL_OSC, { radio: 2.2, dither: 0.2 });
     brazo.poner(capaMano);
-    pegar(arte, brazo, cercano ? 'rojo0' : null);
+    pegar(arte, brazo, cercano ? LT.tOsc : null);
     if (tipo === 'baston') {
         const dedos = nuevo();
         const gx = X(15.6), gy = 83.6 + oy;
-        dedos.disco(gx, gy, 1.5, cercano ? 'piel1' : 'piel0');
-        dedos.disco(gx + dir * 0.2, gy + 2.6, 1.5, cercano ? 'piel1' : 'piel0');
+        dedos.disco(gx, gy, 1.5, cercano ? LT.piel1 : LT.piel0);
+        dedos.disco(gx + dir * 0.2, gy + 2.6, 1.5, cercano ? LT.piel1 : LT.piel0);
         if (cercano) {
-            dedos.px(Math.round(gx) - (dir > 0 ? 1 : 0), Math.round(gy - 1), 'piel2');
+            dedos.px(Math.round(gx) - (dir > 0 ? 1 : 0), Math.round(gy - 1), LT.pielLuz);
         }
         pegar(arte, dedos, 'tinta');
     }
@@ -798,6 +867,188 @@ function baston(arte, sx) {
 }
 
 // ---------------------------------------------------------------------------
+// EXTRAS DE LOS PNJ MONO (bastón de madera, barba, bufanda, bolsa)
+// ---------------------------------------------------------------------------
+
+/** Bastón de madera corto (bastón de caminante del anciano). */
+function bastonMadera(arte, sx) {
+    const top = LT.bastonTop, bottom = 113;
+    const c = nuevo();
+    c.rect(sx - 1, top + 2, 3, bottom - top - 2, 'crema');
+    c.disco(sx, top + 2.2, 2.4, 'crema');
+    c.disco(sx + 1.6, top + 1.6, 1.6, 'crema');
+    c.volumen(['tierra0', 'tierra1', 'tierra1', 'tierra2', 'arena1'], { radio: 2.2, dither: 0.2 });
+    for (let y = top + 6; y < bottom - 3; y += 5) {
+        c.px(sx, y, 'tierra1');
+        c.px(sx - 1, y + 2, 'tierra2');
+    }
+    pegar(arte, c, 'tinta');
+}
+
+/** Barba larga de anciano, de frente. */
+function dibujarBarbaFrente(arte, oy) {
+    const B = LT.barba;
+    const c = nuevo();
+    c.elipse(CX, 73.4 + oy, 6.6, 5.2, 'crema');
+    c.poligono([[CX - 6.2, 71.5 + oy], [CX + 6.2, 71.5 + oy], [CX + 4.4, 79 + oy], [CX, 86.5 + oy], [CX - 4.4, 79 + oy]], 'crema');
+    c.volumen(B, { radio: 5, dither: 0.3 });
+    for (const s of [-1, 1]) {
+        for (let k = 0; k < 4; k++) {
+            c.px(Math.round(CX + s * (3.2 + k)), Math.round(66.4 + oy + k * 0.25), k < 2 ? B[4] : B[3]);
+        }
+        c.px(Math.round(CX + s * 6), Math.round(67.6 + oy), B[2]);
+    }
+    for (const [dx, y0, y1, col] of [[-3, 71, 78, B[3]], [-1, 72, 81, B[2]], [1, 72, 82, B[3]], [3, 71, 78, B[2]], [0, 76, 84, B[4]]]) {
+        for (let y = y0; y <= y1; y++) {
+            c.px(CX + dx, Math.round(y + oy), col);
+        }
+    }
+    pegar(arte, c, null);
+}
+
+/** Barba larga de anciano, de perfil. */
+function dibujarBarbaLateral(arte, dir, oy) {
+    const X = (v) => CX + dir * v;
+    const B = LT.barba;
+    const c = nuevo();
+    c.elipse(X(7.4), 73.6 + oy, 4.8, 5.0, 'crema');
+    c.poligono([[X(3.0), 72 + oy], [X(11.8), 72 + oy], [X(11.0), 77.5 + oy], [X(8.6), 83 + oy], [X(6.0), 80 + oy], [X(3.8), 76 + oy]], 'crema');
+    c.volumen(B, { radio: 4, dither: 0.3 });
+    for (let k = 0; k < 4; k++) {
+        c.px(Math.round(X(10.2 + k * 0.85)), Math.round(65.6 + oy + k * 0.22), k < 2 ? B[4] : B[3]);
+    }
+    for (const [fx, y0, y1, col] of [[4.6, 71, 78, B[3]], [6.8, 71, 81, B[2]], [8.8, 71, 82, B[4]], [10.6, 71, 77, B[3]]]) {
+        for (let y = y0; y <= y1; y++) {
+            c.px(Math.round(X(fx)), Math.round(y + oy), col);
+        }
+    }
+    pegar(arte, c, null);
+}
+
+/** Bufanda anudada al cuello, de frente (S) o de espaldas (N). */
+function dibujarBufandaFrontal(capa, oy, espalda) {
+    const RB = LT.bufanda;
+    const fase = LT.fase;
+    const anillo = nuevo();
+    anillo.elipse(CX, 69.2 + oy, 9.6, 4.4, 'crema');
+    for (let y = Math.floor(64 + oy); y <= Math.ceil(74 + oy); y++) {
+        for (let x = CX - 12; x <= CX + 12; x++) {
+            if (!anillo.hay(x, y)) {
+                continue;
+            }
+            const nx = (x - CX) / 6.4, ny = (y - (69.0 + oy)) / 2.4;
+            if (nx * nx + ny * ny < 1.0) {
+                anillo.borrar(x, y);
+            }
+        }
+    }
+    anillo.volumen(RB, { radio: 3.2, dither: 0.25, sesgo: 0.05 });
+    capa.poner(anillo.contorno(RB[0]));
+    capa.poner(anillo);
+    const cola = nuevo();
+    const sx = [0, 0.9, -0.8][fase] || 0;
+    if (!espalda) {
+        masa(cola, [[CX - 8.2, 70.6 + oy], [CX - 9.4 + sx, 75.4 + oy], [CX - 8.2 + sx * 1.6, 81.2 + oy]], (t) => 2.3 - t * 0.7, 16);
+    } else {
+        masa(cola, [[CX + 6.4, 70.2 + oy], [CX + 10 + sx, 73.2 + oy], [CX + 12.8 + sx * 1.6, 78.4 + oy]], (t) => 2.2 - t * 0.6, 16);
+        masa(cola, [[CX + 5.2, 70.8 + oy], [CX + 8.8 + sx * 0.6, 75.4 + oy], [CX + 9.2 + sx, 80.0 + oy]], (t) => 1.8 - t * 0.3, 12);
+    }
+    cola.volumen(RB, { radio: 2.6, dither: 0.2 });
+    capa.poner(cola.contorno(RB[0]));
+    capa.poner(cola);
+}
+
+/** Bufanda de perfil: anillo al cuello y punta ondeando hacia atrás. */
+function dibujarBufandaLateral(capa, dir, oy) {
+    const X = (v) => CX + dir * v;
+    const RB = LT.bufanda;
+    const fase = LT.fase;
+    const anillo = nuevo();
+    anillo.elipse(X(1.4), 69.0 + oy, 7.2, 3.8, 'crema');
+    const xs = [X(-7), X(9)];
+    for (let y = Math.floor(64 + oy); y <= Math.ceil(74 + oy); y++) {
+        for (let x = Math.min(xs[0], xs[1]); x <= Math.max(xs[0], xs[1]); x++) {
+            if (!anillo.hay(x, y)) {
+                continue;
+            }
+            const nx = (x - X(1.8)) / 4.2, ny = (y - (68.8 + oy)) / 1.9;
+            if (nx * nx + ny * ny < 1.0) {
+                anillo.borrar(x, y);
+            }
+        }
+    }
+    anillo.volumen(RB, { radio: 3, dither: 0.25, sesgo: 0.05 });
+    capa.poner(anillo.contorno(RB[0]));
+    capa.poner(anillo);
+    const ola = [0, -1.4, 1.2][fase] || 0;
+    const cola = nuevo();
+    masa(cola, [[X(-2.4), 70.0 + oy], [X(-7.4), 71.2 + oy + ola], [X(-11.8), 68.6 + oy + ola * 1.5]], (t) => 2.2 - t * 0.6, 16);
+    cola.volumen(RB, { radio: 2.6, dither: 0.2 });
+    capa.poner(cola.contorno(RB[0]));
+    capa.poner(cola);
+}
+
+/** Bolsa de viaje colgada de una correa cruzada, de frente o de espaldas. */
+function dibujarBolsa(capa, oy, espalda) {
+    const x0 = espalda ? CX + 9.5 : CX - 9.5, x1 = espalda ? CX - 8.5 : CX + 8.5;
+    for (let k = 0; k <= 22; k++) {
+        const t = k / 22;
+        const x = Math.round(x0 + (x1 - x0) * t);
+        const y = Math.round(70.0 + oy + 15.5 * t);
+        if (!capa.hay(x, y)) {
+            continue;
+        }
+        capa.px(x, y, 'tierra1');
+        capa.px(x, y + 1, 'tierra0');
+        if (k % 6 === 2) {
+            capa.px(x, y, 'arena1');
+        }
+    }
+    const bx = espalda ? CX - 15.2 : CX + 6.2;
+    const by = 79.4 + oy;
+    const b = nuevo();
+    b.rectRedondo(bx, by, 9, 9, 2.6, 'crema');
+    b.volumen(['tierra0', 'tierra1', 'tierra1', 'tierra2', 'arena1'], { radio: 3.2, dither: 0.25 });
+    for (let x = Math.round(bx) + 1; x <= Math.round(bx) + 7; x++) {
+        b.px(x, Math.round(by + 1), 'arena1');
+        b.px(x, Math.round(by + 2), 'tierra2');
+        b.px(x, Math.round(by + 3), 'tierra0');
+    }
+    b.rect(Math.round(bx) + 3, Math.round(by + 4), 3, 2, 'oro2');
+    b.px(Math.round(bx) + 3, Math.round(by + 4), 'oro3');
+    b.px(Math.round(bx) + 5, Math.round(by + 5), 'oro0');
+    pegar(capa, b, 'tinta');
+}
+
+/** Bolsa de viaje de perfil. */
+function dibujarBolsaLateral(capa, dir, oy) {
+    const X = (v) => CX + dir * v;
+    for (let k = 0; k <= 16; k++) {
+        const t = k / 16;
+        const x = Math.round(X(1.0 - 3.4 * t));
+        const y = Math.round(72.5 + oy + 11 * t);
+        if (!capa.hay(x, y)) {
+            continue;
+        }
+        capa.px(x, y, 'tierra1');
+        capa.px(x, y + 1, 'tierra0');
+    }
+    const bx = Math.round(X(-4.4)) - 4.2, by = 79.6 + oy;
+    const b = nuevo();
+    b.rectRedondo(bx, by, 8.6, 9, 2.6, 'crema');
+    b.volumen(['tierra0', 'tierra1', 'tierra1', 'tierra2', 'arena1'], { radio: 3.2, dither: 0.25 });
+    for (let x = Math.round(bx) + 1; x <= Math.round(bx) + 7; x++) {
+        b.px(x, Math.round(by + 1), 'arena1');
+        b.px(x, Math.round(by + 2), 'tierra2');
+        b.px(x, Math.round(by + 3), 'tierra0');
+    }
+    b.rect(Math.round(bx) + 3, Math.round(by + 4), 3, 2, 'oro2');
+    b.px(Math.round(bx) + 3, Math.round(by + 4), 'oro3');
+    b.px(Math.round(bx) + 5, Math.round(by + 5), 'oro0');
+    pegar(capa, b, 'tinta');
+}
+
+// ---------------------------------------------------------------------------
 // CABEZAS
 // ---------------------------------------------------------------------------
 
@@ -835,25 +1086,31 @@ function cabezaFrente(arte, oy) {
     ojo(arte, CX - 4.6, 59.0 + oy, -0.15);
     ojo(arte, CX + 4.6, 59.0 + oy, 0.15);
     for (const s of [-1, 1]) {
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < LT.cejaLargo; k++) {
             const x = Math.round(CX + s * (2.4 + k));
             const y = Math.round(54.4 + oy - k * 0.12);
-            arte.px(x, y, 'pelo0');
-            arte.px(x, y + 1, 'pelo1');
+            for (let r = 0; r < LT.cejaAlto; r++) {
+                arte.px(x, y + r, r === 0 ? LT.ceja0 : LT.ceja1);
+            }
         }
     }
     // Nariz y boca.
-    arte.px(95, 63 + oy, 'piel0');
-    arte.px(97, 63 + oy, 'piel0');
-    arte.px(95, 64 + oy, 'pelo0');
-    arte.px(97, 64 + oy, 'pelo0');
+    arte.px(95, 63 + oy, LT.piel0);
+    arte.px(97, 63 + oy, LT.piel0);
+    arte.px(95, 64 + oy, LT.pelo0);
+    arte.px(97, 64 + oy, LT.pelo0);
     for (const [dx, dy, col] of [[-3, 66.4, 'tierra1'], [-2, 67.0, 'tierra1'], [-1, 67.3, 'tierra1'], [0, 66.9, 'pelo1'], [1, 67.3, 'tierra1'], [2, 67.0, 'tierra1'], [3, 66.4, 'tierra1']]) {
-        arte.px(Math.round(CX + dx), Math.round(dy + oy), col);
+        arte.px(Math.round(CX + dx), Math.round(dy + oy), col === 'pelo1' ? LT.pelo1 : col);
+    }
+    if (LT.barba) {
+        dibujarBarbaFrente(arte, oy);
     }
 
     // Diadema dorada rodeando la coronilla y voluta con jade.
-    diadema(arte, [[CX - 11.6, 53.0 + oy], [CX, 49.6 + oy], [CX + 11.6, 53.0 + oy]], { ancho: 3 });
-    ornamentoFrente(arte, CX, 49.6 + oy);
+    if (LT.diadema) {
+        diadema(arte, [[CX - 11.6, 53.0 + oy], [CX, 49.6 + oy], [CX + 11.6, 53.0 + oy]], { ancho: 3 });
+        ornamentoFrente(arte, CX, 49.6 + oy);
+    }
 }
 
 /** Cabeza de espaldas (N): coronilla entera, diadema baja y broche trasero. */
@@ -872,30 +1129,34 @@ function cabezaEspalda(arte, oy) {
 
     // Textura de pelaje en la nuca (pequeñas uves).
     for (const [dx, dy] of [[-6, 61], [-2, 63], [2, 63], [6, 61], [-4, 65], [0, 66.5], [4, 65]]) {
-        arte.px(Math.round(CX + dx), Math.round(oy + dy), 'pelo1');
-        arte.px(Math.round(CX + dx - 1), Math.round(oy + dy + 1), 'pelo1');
-        arte.px(Math.round(CX + dx + 1), Math.round(oy + dy + 1), 'pelo1');
-        arte.px(Math.round(CX + dx), Math.round(oy + dy + 2), 'pelo2');
+        arte.px(Math.round(CX + dx), Math.round(oy + dy), LT.pelo1);
+        arte.px(Math.round(CX + dx - 1), Math.round(oy + dy + 1), LT.pelo1);
+        arte.px(Math.round(CX + dx + 1), Math.round(oy + dy + 1), LT.pelo1);
+        arte.px(Math.round(CX + dx), Math.round(oy + dy + 2), LT.pelo2);
     }
 
     mechon(arte, oy);
 
     // Diadema más baja (se ve más coronilla desde arriba) y broche trasero.
-    diadema(arte, [[CX - 11.6, 54.4 + oy], [CX, 51.0 + oy], [CX + 11.6, 54.4 + oy]], { ancho: 3 });
-    const b = nuevo();
-    const bx = CX, by = 52.2 + oy;
-    b.disco(bx, by, 2.9, 'oro0');
-    b.disco(bx - 0.2, by - 0.3, 2.4, 'oro1');
-    b.disco(bx - 0.5, by - 0.6, 1.7, 'oro2');
-    b.px(Math.round(bx - 1), Math.round(by - 1), 'oro3');
-    b.px(Math.round(bx + 4), Math.round(by + 0.2), 'oro2');
-    b.px(Math.round(bx - 4), Math.round(by + 0.2), 'oro2');
-    b.px(Math.round(bx + 4), Math.round(by + 1.2), 'oro0');
-    b.px(Math.round(bx - 4), Math.round(by + 1.2), 'oro0');
-    b.disco(bx, by, 1.2, 'jade1');
-    b.px(Math.round(bx - 1), Math.round(by - 1), 'hoja4');
-    b.px(Math.round(bx + 1), Math.round(by + 1), 'jade0');
-    pegar(arte, b, 'tinta');
+    if (LT.diadema) {
+        diadema(arte, [[CX - 11.6, 54.4 + oy], [CX, 51.0 + oy], [CX + 11.6, 54.4 + oy]], { ancho: 3 });
+    }
+    if (LT.diadema && LT.diadema.broche !== false) {
+        const b = nuevo();
+        const bx = CX, by = 52.2 + oy;
+        b.disco(bx, by, 2.9, 'oro0');
+        b.disco(bx - 0.2, by - 0.3, 2.4, 'oro1');
+        b.disco(bx - 0.5, by - 0.6, 1.7, 'oro2');
+        b.px(Math.round(bx - 1), Math.round(by - 1), 'oro3');
+        b.px(Math.round(bx + 4), Math.round(by + 0.2), 'oro2');
+        b.px(Math.round(bx - 4), Math.round(by + 0.2), 'oro2');
+        b.px(Math.round(bx + 4), Math.round(by + 1.2), 'oro0');
+        b.px(Math.round(bx - 4), Math.round(by + 1.2), 'oro0');
+        b.disco(bx, by, 1.2, 'jade1');
+        b.px(Math.round(bx - 1), Math.round(by - 1), 'hoja4');
+        b.px(Math.round(bx + 1), Math.round(by + 1), 'jade0');
+        pegar(arte, b, 'tinta');
+    }
 }
 
 /** Cabeza de perfil (E mira a la derecha, O a la izquierda): coronilla, hocico al frente. */
@@ -927,27 +1188,33 @@ function cabezaLateral(arte, dir, oy) {
     pegar(arte, hocico);
     // Sombra de la mejilla bajo el ojo.
     for (let k = 0; k < 4; k++) {
-        arte.px(Math.round(X(5.0 + k * 0.9)), Math.round(67.0 + oy - k * 0.2), 'piel0');
+        arte.px(Math.round(X(5.0 + k * 0.9)), Math.round(67.0 + oy - k * 0.2), LT.piel0);
     }
 
     // Ojo y ceja.
     ojo(arte, X(6.0), 59.2 + oy, dir * 0.9);
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < LT.cejaLargoLat; k++) {
         const x = Math.round(X(2.4 + k * 0.9));
         const y = Math.round(54.6 + oy + k * 0.16);
-        arte.px(x, y, 'pelo0');
-        arte.px(x, y + 1, 'pelo1');
+        for (let r = 0; r < LT.cejaAlto; r++) {
+            arte.px(x, y + r, r === 0 ? LT.ceja0 : LT.ceja1);
+        }
     }
     // Nariz y boca.
-    arte.px(Math.round(X(12.2)), Math.round(62.6 + oy), 'piel0');
-    arte.px(Math.round(X(12.0)), Math.round(63.4 + oy), 'pelo0');
+    arte.px(Math.round(X(12.2)), Math.round(62.6 + oy), LT.piel0);
+    arte.px(Math.round(X(12.0)), Math.round(63.4 + oy), LT.pelo0);
     for (const [fx, fy] of [[5.4, 66.6], [7.0, 67.2], [8.6, 67.4], [10.2, 67.2], [11.6, 66.5]]) {
         arte.px(Math.round(X(fx)), Math.round(fy + oy), 'tierra1');
     }
+    if (LT.barba) {
+        dibujarBarbaLateral(arte, dir, oy);
+    }
 
     // Diadema rodeando la coronilla y voluta en la sien.
-    diadema(arte, [[X(-8.6), 54.4 + oy], [X(-2.6), 50.6 + oy], [X(4.2), 49.4 + oy], [X(9.8), 52.0 + oy]], { ancho: 3 });
-    ornamentoFrente(arte, Math.round(X(7.6)), Math.round(50.8 + oy));
+    if (LT.diadema) {
+        diadema(arte, [[X(-8.6), 54.4 + oy], [X(-2.6), 50.6 + oy], [X(4.2), 49.4 + oy], [X(9.8), 52.0 + oy]], { ancho: 3 });
+        ornamentoFrente(arte, Math.round(X(7.6)), Math.round(50.8 + oy));
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -957,6 +1224,7 @@ function cabezaLateral(arte, dir, oy) {
 /** Figura completa mirando al sur (de frente). */
 function wukongSur(frame) {
     const arte = nuevo();
+    LT.fase = frame;
     const oy = frame === 0 ? 0 : -2;
     const sx = 73;
     const colas = [
@@ -973,8 +1241,20 @@ function wukongSur(frame) {
 
     torsoFrontal(arte, oy, false);
 
-    baston(arte, sx);
-    const hb = brazoBastonFrente(arte, oy, -1, sx);
+    if (LT.baston) {
+        if (LT.baston === 'madera') {
+            bastonMadera(arte, sx);
+        } else {
+            baston(arte, sx);
+        }
+    }
+    let hb;
+    if (LT.baston) {
+        hb = brazoBastonFrente(arte, oy, -1, sx);
+    } else {
+        const izq = frame === 0 ? [78.8, 86.4] : frame === 1 ? [79.6, 83.6] : [77.4, 86.8];
+        hb = brazoLibreFrente(arte, oy, -1, izq[0], izq[1] + (frame === 0 ? 0 : -2));
+    }
     const libre = frame === 0 ? [113.2, 86.4] : frame === 1 ? [110.0, 83.4] : [114.6, 86.8];
     const hl = brazoLibreFrente(arte, oy, 1, libre[0], libre[1] + (frame === 0 ? 0 : -2));
     hombrera(arte, hb - 0.2, 71.6 + oy, 4.7, 3.7);
@@ -987,6 +1267,7 @@ function wukongSur(frame) {
 /** Figura completa de espaldas (mirando al norte). */
 function wukongNorte(frame) {
     const arte = nuevo();
+    LT.fase = frame;
     const oy = frame === 0 ? 0 : -2;
     const sx = 119;
     const colas = [
@@ -1003,8 +1284,20 @@ function wukongNorte(frame) {
 
     torsoFrontal(arte, oy, true);
 
-    baston(arte, sx);
-    const hb = brazoBastonFrente(arte, oy, 1, sx);
+    if (LT.baston) {
+        if (LT.baston === 'madera') {
+            bastonMadera(arte, sx);
+        } else {
+            baston(arte, sx);
+        }
+    }
+    let hb;
+    if (LT.baston) {
+        hb = brazoBastonFrente(arte, oy, 1, sx);
+    } else {
+        const der = frame === 0 ? [113.2, 86.4] : frame === 1 ? [110.0, 83.4] : [114.6, 86.8];
+        hb = brazoLibreFrente(arte, oy, 1, der[0], der[1] + (frame === 0 ? 0 : -2));
+    }
     const libre = frame === 0 ? [78.8, 86.4] : frame === 1 ? [82.0, 83.4] : [77.4, 86.8];
     const hl = brazoLibreFrente(arte, oy, -1, libre[0], libre[1] + (frame === 0 ? 0 : -2));
     hombrera(arte, hb + 0.2, 71.6 + oy, 4.7, 3.7);
@@ -1017,6 +1310,7 @@ function wukongNorte(frame) {
 /** Figura completa de perfil (dir = +1 mira a la derecha; dir = -1 a la izquierda). */
 function wukongLateral(frame, dir) {
     const arte = nuevo();
+    LT.fase = frame;
     const oy = frame === 0 ? 0 : -2;
     const X = (v) => CX + dir * v;
 
@@ -1028,12 +1322,18 @@ function wukongLateral(frame, dir) {
     ];
     cola(arte, colas[frame].map(([f, y]) => [X(f), y + oy]));
 
-    // Bastón por delante.
+    // Bastón (o bastón de caminante) por delante.
     const sx = dir > 0 ? 114 : 78;
-    baston(arte, sx);
+    if (LT.baston) {
+        if (LT.baston === 'madera') {
+            bastonMadera(arte, sx);
+        } else {
+            baston(arte, sx);
+        }
+    }
 
     // Brazo del lado lejano (antes del tronco): en E el libre; en O el del bastón.
-    if (dir === 1) {
+    if (dir === 1 || !LT.baston) {
         brazoLateral(arte, dir, oy, 'libre', frame, false);
     } else {
         brazoLateral(arte, dir, oy, 'baston', frame, false);
@@ -1046,7 +1346,7 @@ function wukongLateral(frame, dir) {
     torsoLateral(arte, dir, oy);
 
     // Brazo cercano: en E sujeta el bastón; en O es el libre.
-    if (dir === 1) {
+    if (dir === 1 && LT.baston) {
         brazoLateral(arte, dir, oy, 'baston', frame, true);
     } else {
         brazoLateral(arte, dir, oy, 'libre', frame, true);
@@ -1073,7 +1373,7 @@ export const FILAS = ['norte', 'este', 'sur', 'oeste'];
 /**
  * Devuelve la hoja 384x512 con las 12 celdas: [dirección][fotograma].
  */
-export function hojaWukong() {
+function construirHoja() {
     const hoja = new Lienzo(384, 512);
     const celdas = [];
     const constructores = [
@@ -1090,4 +1390,19 @@ export function hojaWukong() {
         }
     }
     return { hoja, celdas };
+}
+
+export function hojaWukong() {
+    ponerLook(LOOK_WUKONG);
+    return construirHoja();
+}
+
+/** Hoja de un PNJ mono: mismo muñeco que Wukong con otro look (ver monos.mjs). */
+export function hojaMono(look) {
+    ponerLook(look);
+    try {
+        return construirHoja();
+    } finally {
+        ponerLook(LOOK_WUKONG);
+    }
 }

@@ -178,6 +178,15 @@ const reglas = {
         if (!atacante || !objetivo || mismaCriatura(atacante, objetivo)) {
             return null;
         }
+        // FAUNA AMISTOSA (Wukong Isle): un monstruo con `flags.attackable === false` no se
+        // puede atacar. Se trata como atacar a un aliado para reutilizar el mismo motivo y
+        // el mismo mensaje traducido («No puedes dañar a un aliado.»).
+        const objetivoEsMonstruo = !!(objetivo &&
+            ((objetivo.isMonster && objetivo.isMonster()) || objetivo.kind === 'monster'));
+        const flagsObjetivo = objetivo && objetivo.monsterType && objetivo.monsterType.flags;
+        if (objetivoEsMonstruo && flagsObjetivo && flagsObjetivo.attackable === false) {
+            return { reason: 'friendly' };
+        }
         // Utopía y fuego amigo: un jugador no hiere a otro jugador aliado (ni a una criatura
         // marcada como amistosa) aunque el mapa permita PvP.
         if (esJugador(atacante) && this.areFriendly(atacante, objetivo)) {

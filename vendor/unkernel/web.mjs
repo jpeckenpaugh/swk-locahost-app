@@ -1048,7 +1048,8 @@ function webPlatform(defaultKernel, gl, vk) {
 		distroSpec: (src) => ({
 			kind: "http",
 			url: new URL(src, location.href).href,
-			readOnly: true
+			readOnly: true,
+			ignoreValidator: true
 		}),
 		tailscale: loadTailscale
 	};

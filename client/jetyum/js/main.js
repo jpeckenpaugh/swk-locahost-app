@@ -1642,7 +1642,7 @@ function boot() {
     });
     // El idioma por defecto lo decide el servidor (`defaultLanguage` en `config.js`): manda sobre
     // el de serie, pero no sobre el que haya elegido el jugador.
-    const settings = fetch('/jetyum/motor.json', { cache: 'no-store' })
+    const settings = fetch('/wukong/motor.json', { cache: 'no-store' })
         .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
         .then((datos) => {
             if (datos && datos.idioma) {
@@ -2138,7 +2138,7 @@ async function urlDelMotor() {
     let puerto = 8080;
     if (!override) {
         try {
-            const respuesta = await fetch('/jetyum/motor.json', { cache: 'no-store' });
+            const respuesta = await fetch('/wukong/motor.json', { cache: 'no-store' });
             if (respuesta.ok) {
                 puerto = Number((await respuesta.json()).puerto) || 8080;
             }
@@ -2536,7 +2536,7 @@ async function cargarVocaciones() {
         return;
     }
     try {
-        const respuesta = await fetch('/jetyum/vocaciones.json', { cache: 'no-store' });
+        const respuesta = await fetch('/wukong/vocaciones.json', { cache: 'no-store' });
         const lista = respuesta.ok ? await respuesta.json() : [];
         if (Array.isArray(lista) && lista.length > 0) {
             select.innerHTML = lista.map((v) =>

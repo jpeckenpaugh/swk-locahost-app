@@ -1,31 +1,26 @@
 import { pedirPersonajes } from './connection.js';
 
+/**
+ * Selector de personaje del mundo local de Wukong.
+ *
+ * La isla es de un solo jugador: al cargar por primera vez, si el servidor
+ * devuelve exactamente un personaje disponible (Sun Wukong), entra solo en el
+ * mundo sin pedir clic. Si el jugador sale al menú, el selector sigue ahí para
+ * volver a entrar. No se ofrece crear personajes ni pantalla dividida.
+ */
 export function localPicker(game, overlay, url, world) {
     const panel = document.createElement('section');
     panel.id = 'picker';
     panel.innerHTML = `
-        <header><strong>LOKARTA</strong><span></span></header>
+        <header><strong>WUKONG</strong><span></span></header>
         <h1>Select Player</h1>
         <div class="roster"></div>
-        <button type="button" class="add">＋ Create Player</button>
-        <form hidden>
-            <label>Player name<input required minlength="3" maxlength="20" name="character" autocomplete="off"></label>
-            <label>Vocation<select name="vocation" required></select></label>
-            <label>Appearance<select name="sex"><option value="male">Male</option><option value="female">Female</option></select></label>
-            <div><button type="button">Back</button><button type="submit">Create &amp; play</button></div>
-        </form>
         <div role="alert"></div>`;
-    if (window === window.top) {
-        const duo = document.createElement('a');
-        duo.href = './duo.html';
-        duo.textContent = 'Two players · Split screen';
-        panel.append(duo);
-    }
     overlay.append(panel);
     const get = selector => panel.querySelector(selector);
-    const list = get('.roster'), form = get('form'), add = get('.add'), error = get('[role=alert]');
+    const list = get('.roster'), error = get('[role=alert]');
     const status = get('header span');
-    let timer, animation, generation = 0, signature;
+    let timer, animation, generation = 0, signature, autoPlayed = false;
     const previews = new Map();
 
     function stop() {
@@ -101,12 +96,16 @@ export function localPicker(game, overlay, url, world) {
             const players = await pedirPersonajes(url, null, null, true);
             if (generation !== token) return;
             status.textContent = '● ' + world;
-            add.disabled = false;
             render(players);
+            const available = players.filter(p => !p.online);
+            if (!autoPlayed && players.length === 1 && available.length === 1) {
+                autoPlayed = true;
+                play({ character: available[0].name });
+                return;
+            }
         } catch {
             if (generation !== token) return;
             status.textContent = 'Connecting…';
-            add.disabled = true;
             list.replaceChildren();
             previews.clear();
             signature = null;
@@ -114,35 +113,12 @@ export function localPicker(game, overlay, url, world) {
         if (token === generation) timer = setTimeout(() => refresh(token), 3000);
     }
 
-    function create(active) {
-        form.hidden = !active;
-        list.hidden = add.hidden = active;
-        get('h1').textContent = active ? 'Create Player' : 'Select Player';
-        error.textContent = '';
-        if (active) form.elements.character.focus();
-    }
-    add.onclick = () => {
-        const choices = [...document.querySelectorAll('#vocation option')]
-            .filter(option => option.value && option.value !== 'None');
-        form.elements.vocation.replaceChildren(...choices.map(option => option.cloneNode(true)));
-        create(true);
-    };
-    get('form button').onclick = () => create(false);
-    form.onsubmit = event => {
-        event.preventDefault();
-        play({ ...Object.fromEntries(new FormData(form)), crear: true });
-    };
     return {
         show(message = '') {
             stop();
             window.dispatchEvent(new CustomEvent('local-player', { detail: '' }));
-            if (!message) {
-                form.reset();
-                create(false);
-            }
             error.textContent = message;
             status.textContent = 'Connecting…';
-            add.disabled = true;
             list.replaceChildren();
             previews.clear();
             signature = null;

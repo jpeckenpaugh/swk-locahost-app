@@ -29,7 +29,14 @@ const P = require('./protocol');
 const { TALKTYPE } = require('./protocol');
 const { DIRECTION } = require('../world/creature');
 const { formatWeight } = require('../world/weight');
-const { COMIDA } = require('../../data/scripts/actions/comida.js');
+// Wukong: el datapack puede no traer `data/scripts/actions/comida.js`; sin él
+// simplemente no hay objetos comestibles registrados por tabla.
+let COMIDA = {};
+try {
+    ({ COMIDA } = require('../../data/scripts/actions/comida.js'));
+} catch (error) {
+    if (!error || error.code !== 'MODULE_NOT_FOUND') throw error;
+}
 
 /** Cuántos contenedores del suelo (cuerpos, cajas) puede tener abiertos a la vez un jugador. */
 const MAX_CONTENEDORES = 6;

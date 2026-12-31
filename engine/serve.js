@@ -72,7 +72,7 @@ async function main() {
     // anunciar nada.
     const realPort = await network.ready;
 
-    // El servidor web: el cliente del navegador (client/jetyum) y lo compartido (shared).
+    // El servidor web: el cliente del navegador (client/jetyum, servido en /wukong/) y lo compartido (shared).
     const web = args.web ? crearServidorWeb({
         raiz: rootDir,
         config: engine.config,
@@ -90,7 +90,7 @@ async function main() {
         console.log('');
         console.log('  Servidor de juego escuchando en ws://localhost:' + realPort);
         if (webPort) {
-            console.log('  Para jugar, abre http://localhost:' + webPort + '/jetyum/');
+            console.log('  Para jugar, abre http://localhost:' + webPort + '/wukong/');
         }
         console.log('');
     }

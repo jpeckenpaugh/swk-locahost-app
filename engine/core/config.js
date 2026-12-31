@@ -16,7 +16,7 @@
 const fs = require('fs');
 
 const DEFAULTS = {
-    serverName: 'Lokarta',
+    serverName: 'Wukong Isle',
     // El idioma con el que abren el juego y las herramientas quien no ha elegido otro: 'en' | 'es'.
     defaultLanguage: 'en',
     dataDirectory: 'data',

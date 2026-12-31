@@ -98,6 +98,16 @@ function createEngine(options) {
 
     // Reglas de convivencia y comodidades del mundo, leídas de config.js. Se fijan antes del
     // contenido para que cualquier script que las consulte al cargarse ya las vea.
+    // Wukong: la moneda es configurable desde config.js (moneyItemId / coinTypes) para no
+    // depender de los ids heredados que world.js trae por defecto.
+    if (config.moneyItemId !== undefined && Number.isFinite(Number(config.moneyItemId))) {
+        world.moneyItemId = Number(config.moneyItemId);
+    }
+    if (Array.isArray(config.coinTypes) && config.coinTypes.length > 0) {
+        world.coinTypes = config.coinTypes
+            .map((coin) => ({ id: Number(coin && coin.id), value: Number(coin && coin.value) }))
+            .filter((coin) => Number.isFinite(coin.id) && Number.isFinite(coin.value) && coin.value > 0);
+    }
     world.divineBenefitShareRange = config.divineBenefitShareRange;
     world.utopia = config.utopia === true;
     world.utopiaPzLocked = Number.isFinite(Number(config.utopiaPzLocked))
@@ -381,7 +391,7 @@ function createEngine(options) {
 
         log.info('npcs.xml: ' + npcDefinitions.size + ' definidos, ' +
             npcTypes.size + ' con dialogo');
-    } else if (fs.existsSync(path.dirname(npcsPath))) {
+    } else if (!fs.existsSync(npcsPath) && fs.existsSync(path.dirname(npcsPath))) {
         log.warning('no se encontro ' + npcsPath + ': el mundo no tendra NPC');
     }
 

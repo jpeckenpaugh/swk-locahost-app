@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lokarta — cliente</title>
-<link rel="icon" href="/jetyum/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" href="./assets/favicon-192.png">
-<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<title>Wukong Isle — client</title>
+<link rel="icon" type="image/png" href="/wukong/assets/favicon.png">
+<link rel="apple-touch-icon" href="/wukong/assets/favicon.png">
 <style>
     /*
      * El cliente NO tiene estilos del juego mezclados con la lógica: esto es sólo
@@ -1126,7 +1125,7 @@
     <form hidden id="login" autocomplete="on">
         <!-- El idioma, antes de entrar: lo que no se entiende no se puede elegir. -->
         <select id="login-idioma" class="login-idioma" aria-label="Idioma / Language"></select>
-        <h1>Lokarta</h1>
+        <h1>Wukong</h1>
         <div class="login-pestanas" role="tablist">
             <button type="button" class="activa" data-modo="entrar">Entrar</button>
             <button type="button" data-modo="crear">Crear cuenta</button>
@@ -1205,8 +1204,8 @@
 
 <!--
     Se carga como módulo ES. Las rutas de los imports son las del MONTAJE del servidor estático:
-    este cliente vive en `/jetyum/` y el protocolo compartido en `/shared/`.
+    este cliente vive en `/wukong/` y el protocolo compartido en `/shared/`.
 -->
-<script type="module" src="/jetyum/js/main.js"></script>
+<script type="module" src="/wukong/js/main.js"></script>
 </body>
 </html>

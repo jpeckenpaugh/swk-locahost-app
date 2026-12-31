@@ -5,6 +5,7 @@ npm-debug.log*
 *.log
 .tmp-*
 config_local*
-data/jetyum.db
-data/jetyum.db-*
+.DS_Store
+data/*.db
+data/*.db-*
 data/world/backups

@@ -24,7 +24,7 @@
  */
 
 /** La direccion de la tabla generada (tools/generar-banderas.mjs). */
-const FICHERO = '/jetyum/assets/objetos.json';
+const FICHERO = '/wukong/assets/objetos.json';
 
 /**
  * La tabla, ya cargada, o `null` mientras no ha llegado.

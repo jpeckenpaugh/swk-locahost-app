@@ -1,0 +1,21 @@
+name: wukong
+
+services:
+  wukong:
+    build: .
+    image: wukong:local
+    # Mantiene ./data (y la base SQLite) editable por el usuario del host.
+    # Si tu uid/gid no es 1000, exporta WUKONG_UID y WUKONG_GID antes de arrancar.
+    user: "${WUKONG_UID:-1000}:${WUKONG_GID:-1000}"
+    environment:
+      NODE_ENV: production
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
+    ports:
+      # Sólo en localhost: el cliente web y el motor están pensados para un único
+      # jugador en esta máquina (localPlayerMode comprueba el Origin local).
+      - "127.0.0.1:8000:8000"   # cliente web: http://localhost:8000/wukong/
+      - "127.0.0.1:8081:8081"   # WebSocket del motor
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

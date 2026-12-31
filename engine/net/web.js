@@ -3,17 +3,17 @@
 /**
  * EL SERVIDOR WEB DEL JUEGO: sirve el cliente al navegador.
  *
- *     http://localhost:8000/jetyum/      (webPort en config.js)
+ *     http://localhost:8000/wukong/      (webPort en config.js)
  *
  * Lo arranca `engine/serve.js` junto al servidor de juego (`npm start`). Sólo sirve archivos, y
  * dos respuestas que el cliente necesita antes de conectarse:
  *
- *   /                          -> /jetyum/
- *   /jetyum/...            -> client/jetyum/  (el cliente: html, js y sus assets)
- *   /shared/...                -> shared/             (lo que comparten motor y cliente: protocolo...)
- *   /jetyum/motor.json     -> { puerto, idioma }: dónde escucha el motor (enginePort) y el idioma
- *                             por defecto (defaultLanguage)
- *   /jetyum/vocaciones.json -> las vocaciones que se pueden elegir al crear un personaje
+ *   /                          -> /wukong/
+ *   /wukong/...                -> client/jetyum/  (el cliente: html, js y sus assets)
+ *   /shared/...                -> shared/         (lo que comparten motor y cliente: protocolo...)
+ *   /wukong/motor.json         -> { puerto, idioma }: dónde escucha el motor (enginePort) y el idioma
+ *                                 por defecto (defaultLanguage)
+ *   /wukong/vocaciones.json    -> las vocaciones que se pueden elegir al crear un personaje
  *
  * Nada fuera de esas carpetas: una ruta con `..` no sale de su raíz.
  */
@@ -39,7 +39,7 @@ const TIPOS = {
 
 /** Lo que se sirve: prefijo de URL -> carpeta (relativa a la raíz del proyecto). */
 const MONTAJES = [
-    { prefijo: '/jetyum/', dir: 'client/jetyum' },
+    { prefijo: '/wukong/', dir: 'client/jetyum' },
     { prefijo: '/shared/', dir: 'shared' }
 ];
 
@@ -131,22 +131,28 @@ function crearServidorWeb(o) {
             res.end();
             return;
         }
-        if (ruta === '/' || ruta === '/jetyum') {
-            res.writeHead(302, { Location: '/jetyum/' });
+        if (ruta === '/' || ruta === '/wukong') {
+            res.writeHead(302, { Location: '/wukong/' });
             res.end();
             return;
         }
-        if (ruta === '/jetyum/motor.json') {
+        if (ruta === '/wukong/motor.json') {
             enviarJson(res, { ...(config.localPlayerMode === true ? { localPlayerMode: true, world: config.mapName } : {}), puerto: Number(config.enginePort) || 8081, idioma: config.defaultLanguage || 'en' });
             return;
         }
-        if (ruta === '/favicon.ico' || ruta === '/apple-touch-icon.png') {
-            const archivo = ruta === '/favicon.ico' ? 'client/jetyum/favicon.ico' : 'client/jetyum/assets/apple-touch-icon.png';
-            if (enviarArchivo(req, res, path.join(raiz, archivo))) {
-                return;
+        // Icono de la pestaña: se sirve el favicon.png propio de Wukong; si el
+        // arte aún no está generado se responde 204 para no dejar un 404 muerto.
+        if (ruta === '/favicon.ico' || ruta === '/apple-touch-icon.png' || ruta === '/wukong/assets/favicon.png') {
+            for (const icono of ['client/jetyum/assets/favicon.png', 'client/jetyum/assets/favicon.ico']) {
+                if (fs.existsSync(path.join(raiz, icono)) && enviarArchivo(req, res, path.join(raiz, icono))) {
+                    return;
+                }
             }
+            res.writeHead(204);
+            res.end();
+            return;
         }
-        if (ruta === '/jetyum/vocaciones.json') {
+        if (ruta === '/wukong/vocaciones.json') {
             enviarJson(res, vocacionesElegibles(config, raiz));
             return;
         }
@@ -167,10 +173,10 @@ function crearServidorWeb(o) {
         servidor.listen(o.puerto === undefined ? 8000 : o.puerto, o.host || '0.0.0.0', () => {
             const puerto = servidor.address().port;
             if (o.log) {
-                o.log.info('cliente web: http://localhost:' + puerto + '/jetyum/');
+                o.log.info('cliente web: http://localhost:' + puerto + '/wukong/');
                 const red = Object.values(os.networkInterfaces()).flat()
                     .filter((i) => i && i.family === 'IPv4' && !i.internal)
-                    .map((i) => 'http://' + i.address + ':' + puerto + '/jetyum/');
+                    .map((i) => 'http://' + i.address + ':' + puerto + '/wukong/');
                 if (red.length) {
                     o.log.info('para jugar desde otro equipo de tu red: ' + red.join('  '));
                 }

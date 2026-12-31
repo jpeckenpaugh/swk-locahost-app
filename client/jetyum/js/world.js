@@ -21,7 +21,7 @@
  * prueba de extremo a extremo use ESTE archivo tal cual, sin copiarlo ni adaptarlo.
  *
  * Desde `client/jetyum/js/`, tres niveles arriba es la raíz del proyecto, y de ahí
- * a `shared/js/protocol.mjs`. En el navegador, con la base `/jetyum/js/`, los tres
+ * a `shared/js/protocol.mjs`. En el navegador, con la base `/wukong/js/`, los tres
  * `../` se salen de la raíz y quedan en `/shared/js/protocol.mjs`, que es exactamente
  * donde está montado.
  */

@@ -1,0 +1,24 @@
+{
+    "name": "wukong",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Wukong Isle: an original single-player island world for the browser, built on the Jetyum engine.",
+    "license": "Apache-2.0",
+    "engines": {
+        "node": "^24.22.1 || >=26.12.1"
+    },
+    "scripts": {
+        "start": "node engine/serve.js",
+        "engine": "node engine/main.js",
+        "seed": "node tools/seed-wukong.mjs",
+        "mundo:isla": "node tools/generar-isla.mjs",
+        "arte:generar": "node tools/generar-arte-wukong.mjs",
+        "arte:importar": "node tools/arte-hd.mjs importar && node tools/generar-banderas.mjs",
+        "banderas:generar": "node tools/generar-banderas.mjs",
+        "test:isla": "node tools/test-wukong.mjs"
+    },
+    "dependencies": {
+        "fast-xml-parser": "^5.11.2",
+        "ws": "^8.22.0"
+    }
+}

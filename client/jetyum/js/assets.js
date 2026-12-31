@@ -90,14 +90,14 @@ export class AssetsProvider {
     /**
      * @param {Object} [opciones]
      * @param {Object} [opciones.respaldo] el proveedor al que se recurre
-     * @param {string} [opciones.base] dónde están los assets (por defecto `/jetyum/assets/`)
+     * @param {string} [opciones.base] dónde están los assets (por defecto `/wukong/assets/`)
      * @param {Object} [opciones.things] el things.json ya leído (el editor y las pruebas)
      */
     constructor(opciones) {
         const opts = opciones || {};
         this.name = 'assets';
         this.respaldo = opts.respaldo || null;
-        this.base = opts.base || '/jetyum/assets/';
+        this.base = opts.base || '/wukong/assets/';
 
         this.porCategoria = {};
         CATEGORY_NAMES.forEach((categoria) => {

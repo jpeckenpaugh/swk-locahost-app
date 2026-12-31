@@ -4,11 +4,11 @@
     "size": 32,
     "columns": 32,
     "rows": 32,
-    "count": 222,
+    "count": 204,
     "sheets": [
         "sprites-0000.png"
     ],
     "revisions": [
-        "448c54a09ee4"
+        "86b7fa3a6a06"
     ]
 }

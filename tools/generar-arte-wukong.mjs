@@ -214,7 +214,7 @@ function construirManifiesto(suelos, objetos, inventario) {
             }
         ],
         personajes: [
-            { archivo: 'personajes/wukong.png', aspecto: 500, nuevo: true }
+            { archivo: 'personajes/wukong.png', aspecto: 500, nuevo: true, flags: { nameLift: 24 } }
         ]
     };
 }

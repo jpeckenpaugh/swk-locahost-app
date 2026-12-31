@@ -627,6 +627,9 @@ export function importar(opciones) {
         const antes = vieja('outfits', p.aspecto);
         const cosa = sustituir(antes, nueva);
         cosa.name = antes ? antes.name : nueva.name;
+        if (p.flags && typeof p.flags === 'object') {
+            cosa.flags = { ...cosa.flags, ...p.flags };
+        }
         poner('outfits', cosa);
     });
 

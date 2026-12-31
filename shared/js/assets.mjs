@@ -138,6 +138,8 @@ export const FLAGS = [
       ayuda: 'Píxeles que se desplaza el dibujo hacia arriba-izquierda (negativo: abajo-derecha). Los aspectos suelen llevar 8,8.' },
     { key: 'elevation', grupo: 'Dibujo', etiqueta: 'Elevación', valor: 'numero', valorPorDefecto: 8,
       ayuda: 'Lo que se pone encima se dibuja tantos píxeles más arriba (mesas, cajas).' },
+    { key: 'nameLift', grupo: 'Dibujo', etiqueta: 'Altura del nombre', valor: 'numero', valorPorDefecto: 0,
+      ayuda: 'Píxeles que se sube la etiqueta con el nombre para que no tape la cabeza de aspectos altos.' },
     { key: 'hd', grupo: 'Dibujo', etiqueta: 'Alta resolución (HD)', valor: null,
       ayuda: 'El dibujo es de 64 px por casilla (docs/ARTE-HD.md): se pinta a media escala, con el doble de detalle.' },
     { key: 'lyingObject', grupo: 'Dibujo', etiqueta: 'Tumbado', valor: null,

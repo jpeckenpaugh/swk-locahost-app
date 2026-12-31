@@ -452,7 +452,10 @@
     {
       "archivo": "personajes/wukong.png",
       "aspecto": 500,
-      "nuevo": true
+      "nuevo": true,
+      "flags": {
+        "nameLift": 24
+      }
     }
   ]
 }

@@ -242,9 +242,12 @@ check('client/jetyum/assets/things.json existe con objetos y aspecto 500', () =>
             faltan.slice(0, 10).join(', ') + (faltan.length > 10 ? '…' : ''));
     }
     const aspectos = listaDeThings('outfits');
-    assert(aspectos.some((o) => Number(o.id) === 500),
-        'things.json no tiene el aspecto (outfit) 500 de Sun Wukong');
-    return idsCosas.size + ' objetos, ' + aspectos.length + ' aspectos';
+    const wukong = aspectos.find((o) => Number(o.id) === 500);
+    assert(wukong, 'things.json no tiene el aspecto (outfit) 500 de Sun Wukong');
+    assert(wukong.flags && wukong.flags.hd === true, 'el aspecto 500 debe llevar la bandera hd');
+    assert(Number(wukong.flags && wukong.flags.nameLift) > 0,
+        'el aspecto 500 necesita nameLift para que el nombre no tape la cara');
+    return idsCosas.size + ' objetos, ' + aspectos.length + ' aspectos, nameLift ' + wukong.flags.nameLift;
 });
 
 // ---------------------------------------------------------------------------

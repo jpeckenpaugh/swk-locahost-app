@@ -10,11 +10,10 @@ sprite tooling). Wukong Isle contains no upstream artwork, maps, monsters, NPCs 
 only the engine code and tools are reused. The engine is distributed under the Apache-2.0 / MPL-2.0
 licences recorded in this repository (`LICENSE` and the engine's package metadata).
 
-**Play online:** <https://swk.locahost.app/> — the public GitHub Pages demo boots a Linux VM
-and the Wukong Isle server entirely inside the browser tab via
-[unkernel](https://unkernel.dev/). No Docker or remote server is needed there. See
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for how the root static bundle (`app.js`, `vendor/`,
-`distros/`, `coi-serviceworker.js`) is built and refreshed.
+**Play online:** <https://swk.locahost.app/> — the public GitHub Pages site serves the original
+Wukong client driven by a `no_std` Rust engine compiled to WebAssembly (`wukong/wukong_engine.wasm`).
+There is no Node server, Linux VM or Docker at play time; saves live in browser localStorage
+(`wukong-rust-save-v4`). See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the static root layout.
 
 **Play locally:** use the Docker instructions below.
 

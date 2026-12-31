@@ -1,0 +1,188 @@
+{
+ "_comment": [
+  "LAS BANDERAS DE CADA OBJETO PARA EL CLIENTE: la copia de las de data/items/items.xml.",
+  "NO SE EDITA A MANO: lo genera tools/generar-banderas.mjs."
+ ],
+ "format": "jetyum-banderas",
+ "version": 1,
+ "items": {
+  "40001": {
+   "banderas": {
+    "isGround": true,
+    "blocksSolid": true
+   }
+  },
+  "40002": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40003": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40004": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40005": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40006": {
+   "banderas": {
+    "isGround": true
+   }
+  },
+  "40101": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40102": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40103": {
+   "banderas": {
+    "blocksSolid": true
+   }
+  },
+  "40104": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40106": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40107": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40201": {
+   "banderas": {
+    "slotType": "backpack",
+    "isContainer": true,
+    "containerSize": "100",
+    "pickupable": true
+   }
+  },
+  "40202": {
+   "banderas": {
+    "pickupable": true,
+    "stackable": true
+   }
+  },
+  "40203": {
+   "banderas": {
+    "pickupable": true,
+    "stackable": true
+   }
+  },
+  "40204": {
+   "banderas": {
+    "pickupable": true,
+    "stackable": true
+   }
+  },
+  "40301": {
+   "banderas": {
+    "slotType": "head",
+    "pickupable": true
+   }
+  },
+  "40302": {
+   "banderas": {
+    "slotType": "body",
+    "pickupable": true
+   }
+  },
+  "40303": {
+   "banderas": {
+    "slotType": "legs",
+    "pickupable": true
+   }
+  },
+  "40304": {
+   "banderas": {
+    "slotType": "feet",
+    "pickupable": true
+   }
+  },
+  "40305": {
+   "banderas": {
+    "slotType": "necklace",
+    "pickupable": true
+   }
+  },
+  "40306": {
+   "banderas": {
+    "weaponType": "club",
+    "slotType": "hand",
+    "pickupable": true
+   }
+  },
+  "40307": {
+   "banderas": {
+    "weaponType": "shield",
+    "pickupable": true
+   }
+  },
+  "40308": {
+   "banderas": {
+    "pickupable": true,
+    "stackable": true,
+    "slotType": "ammo"
+   }
+  },
+  "40108": {
+   "banderas": {}
+  },
+  "40109": {
+   "banderas": {}
+  },
+  "40110": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40111": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40112": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40113": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  },
+  "40114": {
+   "banderas": {
+    "blocksSolid": true,
+    "blocksProjectile": true
+   }
+  }
+ }
+}

@@ -268,7 +268,7 @@ async function main() {
         worker,
         cpus,
         distro: distroUrl,
-        disks: [{ kind: 'data', template: 'bundled', name: 'wukong-data', version: 'v1' }],
+        disks: [{ kind: 'data', template: 'bundled', name: 'wukong-data', version: 'v2' }],
         memoryMiB: 1536,
         onProgress: (p) => {
             if (p.stage === 'download') {
